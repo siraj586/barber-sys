@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Salon Sultan — Reservations</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-dim: #a07830;
+    --gold-bg: rgba(201,168,76,0.08);
+    --bg: #0d0d0d;
+    --bg2: #141414;
+    --bg3: #1a1a1a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8;
+    --text2: rgba(240,237,232,0.55);
+    --text3: rgba(240,237,232,0.28);
+    --red: #e05252;
+    --red-bg: rgba(224,82,82,0.12);
+    --green: #4cc38a;
+    --green-bg: rgba(76,195,138,0.12);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* ─── HEADER ─── */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-icon { width: 36px; height: 36px; flex-shrink: 0; }
+  .brand-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--gold); line-height: 1; }
+  .brand-sub { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-top: 1px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn-add {
+    display: flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+    color: #0d0d0d; font-weight: 600; font-size: 14px; font-family: inherit;
+    border: none; cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn-add:hover { opacity: .9; }
+  .btn-add:active { transform: scale(.97); }
+
+  /* ─── MAIN ─── */
+  main { max-width: 680px; margin: 0 auto; padding: 0 14px 80px; }
+
+  .demo-banner {
+    margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm);
+    border: 1px dashed rgba(201,168,76,.35); color: var(--text2); font-size: 12.5px; line-height: 1.45;
+  }
+  .demo-banner b { color: var(--gold); }
+
+  /* ─── EARNINGS ─── */
+  .earn {
+    margin-top: 16px; padding: 16px; border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(201,168,76,.12), rgba(201,168,76,.03));
+    border: 1px solid rgba(201,168,76,.3);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .earn-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 2px; color: var(--text2); }
+  .earn-num { font-size: 32px; font-weight: 600; color: var(--gold); line-height: 1.1; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .earn-side { text-align: right; font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .earn-side b { color: var(--text); font-weight: 600; }
+
+  /* ─── TABS ─── */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; }
+  .tab {
+    padding: 9px; border-radius: 9px; border: none; background: transparent;
+    color: var(--text2); font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .tab.active { background: var(--bg3); color: var(--text); box-shadow: 0 0 0 1px var(--border2); }
+  .tab-count { font-size: 11px; padding: 1px 7px; border-radius: 100px; background: rgba(255,255,255,.08); color: var(--text2); }
+  .tab.active .tab-count { background: rgba(201,168,76,.2); color: var(--gold); }
+
+  /* ─── STATS ─── */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 14px 0; }
+  .stat-btn {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 8px;
+    text-align: center; cursor: pointer; font-family: inherit; color: inherit;
+    transition: border-color .15s, background .15s;
+  }
+  .stat-btn.active { border-color: rgba(201,168,76,.45); background: var(--gold-bg); }
+  .stat-num { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-btn.active .stat-num { color: var(--gold); }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); margin-top: 4px; }
+
+  /* ─── SEARCH ─── */
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
+  #search {
+    width: 100%; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 14px 10px 38px;
+    font-size: 14px; color: var(--text); font-family: inherit;
+    transition: border-color .15s;
+  }
+  #search::placeholder { color: var(--text3); }
+  #search:focus { outline: none; border-color: rgba(201,168,76,.4); }
+
+  /* ─── EMPTY ─── */
+  .empty { text-align: center; padding: 50px 0; color: var(--text3); }
+  .empty-icon { font-size: 38px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+
+  /* ─── CARDS ─── */
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 14px 12px;
+    display: flex; gap: 12px; align-items: flex-start;
+    animation: fadeUp .22s ease-out;
+  }
+  .card.today { border-color: rgba(201,168,76,.35); background: rgba(201,168,76,.04); }
+  .card.is-new { border-color: rgba(76,195,138,.5); box-shadow: 0 0 0 3px rgba(76,195,138,.08); }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+
+  .card-left { flex: 1; min-width: 0; }
+  .card-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }
+  .badge {
+    font-size: 9px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 100px;
+  }
+  .badge-today { background: rgba(201,168,76,.18); color: var(--gold); }
+  .badge-online { background: rgba(255,255,255,.07); color: var(--text2); }
+  .badge-new { background: var(--green-bg); color: var(--green); cursor: pointer; border: none; font-family: inherit; }
+  .card-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--text2); }
+  .card-meta span, .card-meta a { display: flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
+  .card-meta a:hover { color: var(--text); }
+  .card-svc { margin-top: 6px; font-size: 12.5px; color: var(--text2); }
+  .card-svc b { color: var(--gold); font-weight: 600; }
+  .card-notes { margin-top: 6px; font-size: 12px; color: var(--text3); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,.09); color: var(--text); }
+  .icon-btn.danger:hover { background: var(--red-bg); color: var(--red); border-color: rgba(224,82,82,.25); }
+  .icon-btn.ok { color: var(--green); border-color: rgba(76,195,138,.3); background: var(--green-bg); }
+  .icon-btn.ok:hover { background: rgba(76,195,138,.22); color: var(--green); }
+
+  /* ─── COMPLETED ─── */
+  .day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 0 10px; }
+  .day-nav-label { text-align: center; flex: 1; }
+  .day-nav-label .d1 { font-size: 15px; font-weight: 600; }
+  .day-nav-label .d2 { font-size: 11px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+  .day-nav-label input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
+  .day-nav-label button { background: none; border: none; color: inherit; font: inherit; cursor: pointer; }
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .total-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; }
+  .total-box.main { border-color: rgba(201,168,76,.45); background: var(--gold-bg); }
+  .total-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .total-box.main .total-num { color: var(--gold); }
+  .total-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); margin-top: 3px; }
+  .card.done-card { align-items: center; }
+  .done-check { width: 30px; height: 30px; border-radius: 50%; background: var(--green-bg); color: var(--green); display: grid; place-items: center; flex-shrink: 0; }
+  .done-price { font-size: 16px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  /* ─── LOGIN ─── */
+  .login { max-width: 360px; margin: 60px auto; padding: 0 16px; }
+  .login h1 { font-size: 20px; margin-bottom: 4px; }
+  .login p { color: var(--text2); font-size: 13.5px; margin-bottom: 20px; }
+  .login .field { margin-bottom: 12px; }
+  .login .btn-save { width: 100%; }
+
+  /* ─── OVERLAY ─── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(0,0,0,.65); backdrop-filter: blur(5px);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  @media (min-width: 540px) { .overlay { align-items: center; } }
+
+  /* ─── MODAL ─── */
+  .modal {
+    width: 100%; max-width: 480px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 22px 22px 0 0; padding: 20px;
+    transform: translateY(40px); transition: transform .22s ease-out;
+  }
+  @media (min-width: 540px) { .modal { border-radius: 18px; transform: translateY(20px) scale(.97); } }
+  .overlay.open .modal { transform: none; }
+  @media (min-width: 540px) { .overlay.open .modal { transform: scale(1); } }
+
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .modal-title { font-size: 17px; font-weight: 600; color: var(--gold); }
+  .close-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,255,255,.06); border: none;
+    color: var(--text2); cursor: pointer; font-size: 18px; line-height: 1;
+    transition: background .15s;
+  }
+  .close-btn:hover { background: rgba(255,255,255,.12); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); }
+  .field input, .field textarea, .field select {
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    font-size: 14px; color: var(--text); font-family: inherit;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  .field select option { background: var(--bg3); }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: rgba(201,168,76,.5); }
+  .field input.err, .field textarea.err { border-color: rgba(224,82,82,.55); }
+  .field textarea { resize: none; }
+  .field-error { font-size: 11px; color: var(--red); margin-top: -2px; }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(.35); cursor: pointer; }
+
+  .amount-input { font-size: 26px !important; font-weight: 600; text-align: center; color: var(--gold) !important; }
+  .done-who { text-align: center; color: var(--text2); font-size: 14px; margin-bottom: 16px; }
+  .done-who b { color: var(--text); }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-cancel {
+    flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    color: var(--text2); font-size: 14px; font-family: inherit;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-cancel:hover { background: rgba(255,255,255,.09); }
+  .btn-save {
+    flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+    border: none; color: #0d0d0d; font-size: 14px; font-weight: 600; font-family: inherit;
+    cursor: pointer; transition: opacity .15s, transform .1s;
+  }
+  .btn-save:hover { opacity: .9; }
+  .btn-save:active { transform: scale(.98); }
+  .btn-green { background: var(--green); color: #07140d; }
+
+  /* ─── DELETE MODAL ─── */
+  .delete-modal {
+    width: calc(100% - 32px); max-width: 340px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 18px; padding: 24px 20px;
+    text-align: center;
+    transform: scale(.93); transition: transform .2s ease-out;
+  }
+  .overlay.open .delete-modal { transform: scale(1); }
+  .delete-icon { font-size: 32px; margin-bottom: 8px; }
+  .delete-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .delete-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+  .delete-actions { display: flex; gap: 10px; }
+  .btn-del-cancel {
+    flex: 1; padding: 10px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    color: var(--text2); font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  .btn-del-confirm {
+    flex: 1; padding: 10px; border-radius: var(--radius-sm);
+    background: var(--red); border: none;
+    color: #fff; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-del-confirm:hover { opacity: .85; }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    z-index: 60; padding: 10px 20px; border-radius: 100px;
+    font-size: 13px; font-weight: 600; max-width: calc(100% - 32px); text-align: center;
+    opacity: 0; transition: opacity .2s, transform .2s;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.success { background: var(--gold); color: #0d0d0d; }
+  #toast.new { background: var(--green); color: #07140d; }
+  #toast.error { background: var(--red); color: #fff; }
+
+  @media (max-width: 420px) {
+    .btn-label { display: none; }
+    .btn-add { padding: 9px 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <svg class="brand-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="10" cy="10" r="5.5" stroke="#c9a84c" stroke-width="2"/>
+      <circle cx="10" cy="30" r="5.5" stroke="#c9a84c" stroke-width="2"/>
+      <line x1="14.8" y1="13.2" x2="35" y2="34" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+      <line x1="14.8" y1="26.8" x2="35" y2="6" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="brand-title" id="shop-name">SALON SULTAN</div>
+      <div class="brand-sub">Barber Reservations</div>
+    </div>
+  </div>
+  <div class="header-actions" id="header-actions" hidden>
+    <button class="icon-btn" id="btn-link" title="Copy customer booking link" aria-label="Copy customer booking link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1.5-1.5"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+    <button class="btn-add" id="btn-add">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="btn-label">New</span>
+    </button>
+  </div>
+</header>
+
+<!-- LOGIN (live mode only) -->
+<section class="login" id="login-view" hidden>
+  <h1>Sign in</h1>
+  <p>Sign in with the barber account to see bookings.</p>
+  <div class="field">
+    <label for="l-email">Email</label>
+    <input id="l-email" type="email" autocomplete="username" />
+  </div>
+  <div class="field">
+    <label for="l-pass">Password</label>
+    <input id="l-pass" type="password" autocomplete="current-password" />
+  </div>
+  <span class="field-error" id="err-login"></span>
+  <div class="modal-actions"><button class="btn-save" id="btn-login">Sign in</button></div>
+</section>
+
+<main id="app" hidden>
+  <div class="demo-banner" id="demo-banner" hidden>
+    <b>Demo mode</b> — bookings are saved in this browser only. To receive bookings from customers' phones, connect Firebase (see SETUP.md).
+  </div>
+
+  <!-- TODAY'S EARNINGS -->
+  <div class="earn">
+    <div>
+      <div class="earn-label">Today's earnings</div>
+      <div class="earn-num" id="earn-today">$0</div>
+    </div>
+    <div class="earn-side">
+      <div><b id="earn-done">0</b> done today</div>
+      <div><b id="earn-left">0</b> still to come</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-view="appointments" id="tab-appointments">
+      Appointments <span class="tab-count" id="tc-appointments">0</span>
+    </button>
+    <button class="tab" role="tab" data-view="completed" id="tab-completed">
+      Completed <span class="tab-count" id="tc-completed">0</span>
+    </button>
+  </div>
+
+  <!-- APPOINTMENTS VIEW -->
+  <section id="view-appointments">
+    <div class="stats">
+      <button class="stat-btn" data-filter="all" id="stat-all">
+        <div class="stat-num" id="count-all">0</div>
+        <div class="stat-label">All</div>
+      </button>
+      <button class="stat-btn" data-filter="today" id="stat-today">
+        <div class="stat-num" id="count-today">0</div>
+        <div class="stat-label">Today</div>
+      </button>
+      <button class="stat-btn active" data-filter="upcoming" id="stat-upcoming">
+        <div class="stat-num" id="count-upcoming">0</div>
+        <div class="stat-label">Upcoming</div>
+      </button>
+    </div>
+
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg>
+      <input type="text" id="search" placeholder="Search by name or phone…" autocomplete="off" aria-label="Search appointments" />
+    </div>
+
+    <div id="cards-list" class="cards"></div>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon">✂️</div>
+      <p id="empty-text">No appointments</p>
+    </div>
+  </section>
+
+  <!-- COMPLETED VIEW -->
+  <section id="view-completed" hidden>
+    <div class="day-nav">
+      <button class="icon-btn" id="day-prev" aria-label="Previous day">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="day-nav-label">
+        <button id="day-pick" title="Pick a day">
+          <div class="d1" id="day-label"></div>
+          <div class="d2" id="day-sub"></div>
+        </button>
+        <input type="date" id="day-input" tabindex="-1" aria-hidden="true" />
+      </div>
+      <button class="icon-btn" id="day-next" aria-label="Next day">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="totals">
+      <div class="total-box main"><div class="total-num" id="tot-day">$0</div><div class="total-label" id="tot-day-label">This day</div></div>
+      <div class="total-box"><div class="total-num" id="tot-week">$0</div><div class="total-label">Week</div></div>
+      <div class="total-box"><div class="total-num" id="tot-month">$0</div><div class="total-label">Month</div></div>
+    </div>
+
+    <div id="done-list" class="cards"></div>
+    <div id="done-empty" class="empty" hidden>
+      <div class="empty-icon">💈</div>
+      <p>Nothing completed on this day yet</p>
+    </div>
+  </section>
+</main>
+
+<!-- FORM MODAL -->
+<div class="overlay" id="overlay-form">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-title">New Reservation</div>
+      <button class="close-btn" id="btn-close-form" aria-label="Close">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="field form-full">
+        <label for="f-name">Customer Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Ali Hassan" autocomplete="off" />
+        <span class="field-error" id="err-name"></span>
+      </div>
+      <div class="field">
+        <label for="f-phone">Phone Number</label>
+        <input type="tel" id="f-phone" placeholder="e.g. 03 123 456" />
+        <span class="field-error" id="err-phone"></span>
+      </div>
+      <div class="field">
+        <label for="f-service">Service</label>
+        <select id="f-service"></select>
+      </div>
+      <div class="field">
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date" />
+        <span class="field-error" id="err-date"></span>
+      </div>
+      <div class="field">
+        <label for="f-time">Time</label>
+        <input type="time" id="f-time" />
+        <span class="field-error" id="err-time"></span>
+      </div>
+      <div class="field form-full">
+        <label for="f-notes">Notes (optional)</label>
+        <textarea id="f-notes" rows="2" placeholder="Any special requests…"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancel-form">Cancel</button>
+      <button class="btn-save" id="btn-save">Add Reservation</button>
+    </div>
+  </div>
+</div>
+
+<!-- MARK DONE MODAL -->
+<div class="overlay" id="overlay-done">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="done-title">
+    <div class="modal-head">
+      <div class="modal-title" id="done-title">Mark as done</div>
+      <button class="close-btn" id="btn-close-done" aria-label="Close">×</button>
+    </div>
+    <div class="done-who" id="done-who"></div>
+    <div class="field">
+      <label for="f-amount">Amount paid (<span id="cur-sym">$</span>)</label>
+      <input type="number" id="f-amount" class="amount-input" min="0" step="0.5" inputmode="decimal" />
+      <span class="field-error" id="err-amount"></span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancel-done">Cancel</button>
+      <button class="btn-save btn-green" id="btn-confirm-done">Mark done ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="overlay" id="overlay-delete">
+  <div class="delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="delete-icon">🗑️</div>
+    <div class="delete-title" id="delete-title">Delete reservation?</div>
+    <div class="delete-sub" id="delete-sub">This action cannot be undone.</div>
+    <div class="delete-actions">
+      <button class="btn-del-cancel" id="btn-del-cancel">Keep it</button>
+      <button class="btn-del-confirm" id="btn-del-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+const CFG = window.SHOP_CONFIG;
+const $ = id => document.getElementById(id);
+const { localDate, addDays, formatDate, formatTime, escapeHtml, money, serviceById } = U;
+
+// ─── STATE ─────────────────────────────────────────────────────────
+let reservations = [];
+let view = "appointments";
+let filter = "upcoming";
+let searchQuery = "";
+let editId = null, deleteId = null, doneId = null;
+let dayView = localDate();
+let knownIds = null;
+
+const ICON = {
+  phone: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 01-2.18 2A19.79 19.79 0 013.09 5.18 2 2 0 015.09 3h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L9.09 11a16 16 0 006.91 6.91l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 18.92z"/></svg>`,
+  cal: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  clock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
+  check: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  edit: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>`,
+  undo: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>`,
+};
+
+// ─── TOAST / ALERTS ────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, type = "success") {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, type === "new" ? 6000 : 2800);
+}
+
+let audioCtx = null;
+document.addEventListener("click", () => {
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+}, { once: true });
+
+function chime() {
+  if (!audioCtx) return;
+  [880, 1175].forEach((f, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime + i * 0.18;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.start(t); o.stop(t + 0.4);
+  });
+}
+
+function notifyNew(r) {
+  const msg = `New booking: ${r.name} · ${formatDate(r.date)} ${formatTime(r.time)}`;
+  showToast(msg, "new");
+  chime();
+  if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+    new Notification("New online booking ✂️", { body: msg });
+  }
+}
+
+// ─── DATA ──────────────────────────────────────────────────────────
+function normalize(r) { return { status: "pending", source: "manual", notes: "", ...r }; }
+
+function onData(list) {
+  list = list.map(normalize);
+  if (knownIds) list.filter(r => !knownIds.has(r.id) && r.source === "online").forEach(notifyNew);
+  knownIds = new Set(list.map(r => r.id));
+  reservations = list;
+  render();
+}
+
+const pending = () => reservations.filter(r => r.status === "pending");
+const done = () => reservations.filter(r => r.status === "done");
+const sumPrice = list => list.reduce((s, r) => s + (Number(r.price) || 0), 0);
+
+// ─── RENDER ────────────────────────────────────────────────────────
+function render() {
+  const today = localDate();
+  const doneToday = done().filter(r => r.completedDate === today);
+  $("earn-today").textContent = money(sumPrice(doneToday));
+  $("earn-done").textContent = doneToday.length;
+  $("earn-left").textContent = pending().filter(r => r.date === today).length;
+  $("tc-appointments").textContent = pending().filter(r => r.date >= today).length;
+  $("tc-completed").textContent = doneToday.length;
+
+  document.querySelectorAll(".tab").forEach(t => {
+    const on = t.dataset.view === view;
+    t.classList.toggle("active", on); t.setAttribute("aria-selected", on);
+  });
+  $("view-appointments").hidden = view !== "appointments";
+  $("view-completed").hidden = view !== "completed";
+  view === "appointments" ? renderAppointments() : renderCompleted();
+}
+
+function renderAppointments() {
+  const today = localDate(), list = pending();
+  $("count-all").textContent = list.length;
+  $("count-today").textContent = list.filter(r => r.date === today).length;
+  $("count-upcoming").textContent = list.filter(r => r.date >= today).length;
+  ["all", "today", "upcoming"].forEach(f => $(`stat-${f}`).classList.toggle("active", filter === f));
+
+  const shown = list
+    .filter(r => filter === "today" ? r.date === today : filter === "upcoming" ? r.date >= today : true)
+    .filter(r => !searchQuery || r.name.toLowerCase().includes(searchQuery) || r.phone.includes(searchQuery))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+  $("empty").hidden = shown.length > 0;
+  $("empty-text").textContent = searchQuery ? "No appointments match your search" :
+    filter === "today" ? "No appointments left today" : "No appointments";
+
+  $("cards-list").innerHTML = shown.map(r => {
+    const isToday = r.date === today, isNew = r.source === "online" && r.seen === false;
+    const price = r.price != null ? money(r.price) : "";
+    return `
+    <div class="card${isToday ? " today" : ""}${isNew ? " is-new" : ""}" data-id="${r.id}">
+      <div class="card-left">
+        <div class="card-head">
+          ${isNew ? `<button class="badge badge-new btn-seen" data-id="${r.id}" title="Mark as seen">New</button>` : ""}
+          ${isToday ? `<span class="badge badge-today">Today</span>` : ""}
+          <span class="card-name">${escapeHtml(r.name)}</span>
+          ${r.source === "online" ? `<span class="badge badge-online">Online</span>` : ""}
+        </div>
+        <div class="card-meta">
+          <a href="tel:${escapeHtml(r.phone.replace(/[^\d+]/g, ""))}">${ICON.phone}${escapeHtml(r.phone)}</a>
+          <span>${ICON.cal}${escapeHtml(formatDate(r.date))}</span>
+          <span>${ICON.clock}${escapeHtml(formatTime(r.time))}</span>
+        </div>
+        ${r.serviceName ? `<div class="card-svc">${escapeHtml(r.serviceName)}${price ? ` · <b>${price}</b>` : ""}</div>` : ""}
+        ${r.notes ? `<div class="card-notes">${escapeHtml(r.notes)}</div>` : ""}
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn ok btn-done" data-id="${r.id}" title="Mark as done" aria-label="Mark ${escapeHtml(r.name)} as done">${ICON.check}</button>
+        <button class="icon-btn btn-edit" data-id="${r.id}" title="Edit" aria-label="Edit">${ICON.edit}</button>
+        <button class="icon-btn danger btn-delete" data-id="${r.id}" title="Delete" aria-label="Delete">${ICON.trash}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function weekRange(dateStr) {
+  const dow = (new Date(dateStr + "T00:00:00").getDay() + 6) % 7; // Monday = 0
+  const start = addDays(dateStr, -dow);
+  return [start, addDays(start, 6)];
+}
+
+function renderCompleted() {
+  const today = localDate(), all = done();
+  $("day-label").textContent = dayView === today ? "Today" : dayView === addDays(today, -1) ? "Yesterday" : formatDate(dayView, { weekday: "long" });
+  $("day-sub").textContent = formatDate(dayView, { month: "short", day: "numeric", year: "numeric" });
+  $("day-input").value = dayView;
+  $("day-next").disabled = dayView >= today;
+  $("day-next").style.opacity = dayView >= today ? .3 : 1;
+
+  const [ws, we] = weekRange(dayView);
+  const dayList = all.filter(r => r.completedDate === dayView).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  $("tot-day").textContent = money(sumPrice(dayList));
+  $("tot-day-label").textContent = `${dayList.length} cut${dayList.length === 1 ? "" : "s"}`;
+  $("tot-week").textContent = money(sumPrice(all.filter(r => r.completedDate >= ws && r.completedDate <= we)));
+  $("tot-month").textContent = money(sumPrice(all.filter(r => (r.completedDate || "").slice(0, 7) === dayView.slice(0, 7))));
+
+  $("done-empty").hidden = dayList.length > 0;
+  $("done-list").innerHTML = dayList.map(r => {
+    const at = r.completedAt ? new Date(r.completedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : formatTime(r.time);
+    return `
+    <div class="card done-card" data-id="${r.id}">
+      <div class="done-check">${ICON.check}</div>
+      <div class="card-left">
+        <div class="card-head" style="margin-bottom:3px"><span class="card-name">${escapeHtml(r.name)}</span>
+          ${r.source === "online" ? `<span class="badge badge-online">Online</span>` : ""}</div>
+        <div class="card-meta"><span>${ICON.clock}${escapeHtml(at)}</span>${r.serviceName ? `<span>${escapeHtml(r.serviceName)}</span>` : ""}</div>
+      </div>
+      <div class="done-price">${money(r.price)}</div>
+      <button class="icon-btn btn-undo" data-id="${r.id}" title="Undo — move back to appointments" aria-label="Undo">${ICON.undo}</button>
+    </div>`;
+  }).join("");
+}
+
+// ─── OVERLAYS ──────────────────────────────────────────────────────
+let lastFocus = null;
+function openOverlay(id, focusId) {
+  lastFocus = document.activeElement;
+  $(id).classList.add("open");
+  if (focusId) setTimeout(() => $(focusId).focus(), 80);
+}
+function closeOverlay(id) {
+  if (!$(id).classList.contains("open")) return;
+  $(id).classList.remove("open");
+  if (lastFocus) lastFocus.focus();
+}
+function closeAll() { ["overlay-form", "overlay-done", "overlay-delete"].forEach(closeOverlay); }
+
+// ─── ADD / EDIT ────────────────────────────────────────────────────
+$("f-service").innerHTML = `<option value="">— None —</option>` +
+  CFG.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} · ${money(s.price)}</option>`).join("");
+
+function clearFormErrors() {
+  ["name", "phone", "date", "time"].forEach(f => { $(`err-${f}`).textContent = ""; $(`f-${f}`).classList.remove("err"); });
+}
+function setFieldError(field, msg) { $(`err-${field}`).textContent = msg; $(`f-${field}`).classList.add("err"); }
+["name", "phone", "date", "time"].forEach(f => $(`f-${f}`).addEventListener("input", () => {
+  $(`err-${f}`).textContent = ""; $(`f-${f}`).classList.remove("err");
+}));
+
+function openAddModal() {
+  editId = null;
+  $("modal-title").textContent = "New Reservation";
+  $("btn-save").textContent = "Add Reservation";
+  ["name", "phone", "time", "notes"].forEach(f => $(`f-${f}`).value = "");
+  $("f-service").value = CFG.services[0]?.id || "";
+  $("f-date").value = localDate();
+  clearFormErrors();
+  openOverlay("overlay-form", "f-name");
+}
+
+function openEditModal(id) {
+  const r = reservations.find(x => x.id === id);
+  if (!r) return;
+  editId = id;
+  $("modal-title").textContent = "Edit Reservation";
+  $("btn-save").textContent = "Save Changes";
+  $("f-name").value = r.name; $("f-phone").value = r.phone;
+  $("f-date").value = r.date; $("f-time").value = r.time;
+  $("f-notes").value = r.notes || "";
+  $("f-service").value = r.service || "";
+  clearFormErrors();
+  openOverlay("overlay-form", "f-name");
+}
+
+async function handleSave() {
+  const name = $("f-name").value.trim(), phone = $("f-phone").value.trim();
+  const date = $("f-date").value, time = $("f-time").value, notes = $("f-notes").value.trim();
+  const svc = serviceById($("f-service").value);
+
+  clearFormErrors();
+  let bad = false;
+  if (!name) { setFieldError("name", "Enter the customer's name"); bad = true; }
+  if (!phone) { setFieldError("phone", "Enter a phone number"); bad = true; }
+  if (!date) { setFieldError("date", "Pick a date"); bad = true; }
+  if (!time) { setFieldError("time", "Pick a time"); bad = true; }
+  if (bad) return;
+
+  const fields = { name, phone, date, time, notes,
+    service: svc ? svc.id : null, serviceName: svc ? svc.name : null, price: svc ? svc.price : null };
+
+  try {
+    if (editId) {
+      const prev = reservations.find(r => r.id === editId);
+      await Store.update(editId, { ...fields, seen: true }, prev);
+      showToast("Reservation updated ✓");
+    } else {
+      await Store.add({ ...fields, status: "pending", source: "manual", seen: true, createdAt: Date.now() });
+      showToast("Reservation added ✓");
+    }
+    closeOverlay("overlay-form");
+  } catch (e) {
+    if (e.code === "SLOT_TAKEN") setFieldError("time", "This time is already booked");
+    else showToast("Couldn't save — check your connection", "error");
+  }
+}
+
+// ─── MARK DONE / UNDO ──────────────────────────────────────────────
+function openDoneModal(id) {
+  const r = reservations.find(x => x.id === id);
+  if (!r) return;
+  doneId = id;
+  $("done-who").innerHTML = `<b>${escapeHtml(r.name)}</b>${r.serviceName ? " · " + escapeHtml(r.serviceName) : ""} · ${escapeHtml(formatTime(r.time))}`;
+  $("f-amount").value = r.price ?? "";
+  $("err-amount").textContent = "";
+  openOverlay("overlay-done", "f-amount");
+  setTimeout(() => $("f-amount").select(), 90);
+}
+
+async function confirmDone() {
+  const amount = parseFloat($("f-amount").value);
+  if (isNaN(amount) || amount < 0) { $("err-amount").textContent = "Enter the amount paid"; return; }
+  const r = reservations.find(x => x.id === doneId);
+  try {
+    await Store.update(doneId, { status: "done", price: amount, completedAt: Date.now(), completedDate: localDate(), seen: true }, r);
+    closeOverlay("overlay-done");
+    showToast(`${money(amount)} added to today ✓`);
+  } catch { showToast("Couldn't save — check your connection", "error"); }
+}
+
+async function undoDone(id) {
+  const r = reservations.find(x => x.id === id);
+  try {
+    await Store.update(id, { status: "pending", completedAt: null, completedDate: null }, r);
+    showToast("Moved back to appointments");
+  } catch { showToast("Couldn't save — check your connection", "error"); }
+}
+
+// ─── DELETE ────────────────────────────────────────────────────────
+function openDeleteModal(id) {
+  const r = reservations.find(x => x.id === id);
+  if (!r) return;
+  deleteId = id;
+  $("delete-title").textContent = `Delete ${r.name}'s booking?`;
+  $("delete-sub").textContent = `${formatDate(r.date)} at ${formatTime(r.time)}. This can't be undone.`;
+  openOverlay("overlay-delete", "btn-del-cancel");
+}
+
+async function handleDelete() {
+  const r = reservations.find(x => x.id === deleteId);
+  if (!r) return;
+  try {
+    await Store.remove(r);
+    closeOverlay("overlay-delete");
+    showToast("Reservation deleted", "error");
+  } catch { showToast("Couldn't delete — check your connection", "error"); }
+  deleteId = null;
+}
+
+// ─── EVENTS ────────────────────────────────────────────────────────
+$("btn-add").addEventListener("click", openAddModal);
+$("btn-close-form").addEventListener("click", () => closeOverlay("overlay-form"));
+$("btn-cancel-form").addEventListener("click", () => closeOverlay("overlay-form"));
+$("btn-save").addEventListener("click", handleSave);
+$("btn-close-done").addEventListener("click", () => closeOverlay("overlay-done"));
+$("btn-cancel-done").addEventListener("click", () => closeOverlay("overlay-done"));
+$("btn-confirm-done").addEventListener("click", confirmDone);
+$("btn-del-cancel").addEventListener("click", () => closeOverlay("overlay-delete"));
+$("btn-del-confirm").addEventListener("click", handleDelete);
+
+["overlay-form", "overlay-done", "overlay-delete"].forEach(id =>
+  $(id).addEventListener("click", function (e) { if (e.target === this) closeOverlay(id); }));
+
+$("search").addEventListener("input", function () { searchQuery = this.value.trim().toLowerCase(); renderAppointments(); });
+
+document.querySelectorAll(".stat-btn").forEach(btn =>
+  btn.addEventListener("click", function () { filter = this.dataset.filter; renderAppointments(); }));
+
+document.querySelectorAll(".tab").forEach(t =>
+  t.addEventListener("click", () => { view = t.dataset.view; render(); }));
+
+$("cards-list").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const id = b.dataset.id;
+  if (b.classList.contains("btn-done")) openDoneModal(id);
+  else if (b.classList.contains("btn-edit")) openEditModal(id);
+  else if (b.classList.contains("btn-delete")) openDeleteModal(id);
+  else if (b.classList.contains("btn-seen")) {
+    const r = reservations.find(x => x.id === id);
+    Store.update(id, { seen: true }, r).catch(() => {});
+  }
+});
+
+$("done-list").addEventListener("click", e => {
+  const b = e.target.closest(".btn-undo"); if (b) undoDone(b.dataset.id);
+});
+
+$("day-prev").addEventListener("click", () => { dayView = addDays(dayView, -1); renderCompleted(); });
+$("day-next").addEventListener("click", () => { if (dayView < localDate()) { dayView = addDays(dayView, 1); renderCompleted(); } });
+$("day-pick").addEventListener("click", () => { const i = $("day-input"); i.showPicker ? i.showPicker() : i.click(); });
+$("day-input").addEventListener("change", e => { if (e.target.value) { dayView = e.target.value; renderCompleted(); } });
+
+$("btn-link").addEventListener("click", async () => {
+  const url = new URL("book.html", location.href).href;
+  try { await navigator.clipboard.writeText(url); showToast("Booking link copied — share it with customers"); }
+  catch { prompt("Copy this booking link:", url); }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeAll();
+  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.tagName !== "BUTTON") {
+    if ($("overlay-form").classList.contains("open")) handleSave();
+    else if ($("overlay-done").classList.contains("open")) confirmDone();
+    else if (!$("login-view").hidden) doLogin();
+  }
+});
+
+// Refresh "today" labels when the day rolls over
+setInterval(() => { if (!$("app").hidden) render(); }, 60_000);
+
+// ─── LOGIN ─────────────────────────────────────────────────────────
+async function doLogin() {
+  $("err-login").textContent = "";
+  try { await Store.signIn($("l-email").value.trim(), $("l-pass").value); }
+  catch { $("err-login").textContent = "Email or password doesn't match. Try again."; }
+}
+$("btn-login").addEventListener("click", doLogin);
+$("btn-logout").addEventListener("click", () => Store.signOut().then(() => location.reload()));
+
+// ─── INIT ──────────────────────────────────────────────────────────
+$("shop-name").textContent = CFG.name;
+$("cur-sym").textContent = CFG.currency;
+
+(async function init() {
+  try { await Store.init(); }
+  catch { showToast("Can't connect — check your internet and reload", "error"); return; }
+  $("demo-banner").hidden = Store.live;
+  $("btn-logout").hidden = !Store.live;
+
+  let subscribed = false;
+  Store.onAuth(user => {
+    const signedIn = !!user;
+    $("login-view").hidden = signedIn;
+    $("app").hidden = !signedIn;
+    $("header-actions").hidden = !signedIn;
+    if (!signedIn) { setTimeout(() => $("l-email").focus(), 50); return; }
+    if (subscribed) return;
+    subscribed = true;
+    Store.subscribe(onData, () => showToast("Lost connection to bookings — reload the page", "error"));
+  });
+})();
+</script>
+</body>
+</html>
