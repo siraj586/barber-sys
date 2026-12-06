@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Admin — BarberBook</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #c9a84c; --gold-dim: #a07830; --gold-bg: rgba(201,168,76,0.08);
+    --bg: #0d0d0d; --bg2: #141414; --bg3: #1a1a1a;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8; --text2: rgba(240,237,232,0.6); --text3: rgba(240,237,232,0.3);
+    --red: #e05252; --red-bg: rgba(224,82,82,0.12); --green: #4cc38a; --green-bg: rgba(76,195,138,0.12);
+    --radius: 14px; --radius-sm: 9px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  header { border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--gold); line-height: 1; }
+  .brand-sub { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-top: 1px; }
+  main { max-width: 860px; margin: 0 auto; padding: 18px 14px 80px; }
+
+  .btn { padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: rgba(255,255,255,.05); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+  .btn:hover { background: rgba(255,255,255,.09); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-dim)); border: none; color: #0d0d0d; font-weight: 600; }
+  .btn-gold:hover { opacity: .9; background: linear-gradient(135deg, var(--gold), var(--gold-dim)); }
+  .btn-sm { padding: 8px 12px; font-size: 13px; }
+  .btn-red { color: var(--red); border-color: rgba(224,82,82,.3); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+
+  .gate { max-width: 360px; margin: 70px auto; text-align: center; padding: 0 16px; }
+  .gate h1 { font-size: 20px; margin-bottom: 6px; }
+  .gate p { color: var(--text2); font-size: 14px; margin-bottom: 20px; line-height: 1.5; }
+  .gate .btn { width: 100%; }
+  .err { color: var(--red); font-size: 13px; margin-top: 12px; min-height: 1em; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 6px; text-align: center; }
+  .stat b { display: block; font-size: 24px; font-weight: 600; }
+  .stat span { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); }
+  .stat.paid b { color: var(--green); } .stat.trial b { color: var(--gold); } .stat.exp b { color: var(--red); }
+
+  #search { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 14px; font: inherit; font-size: 14px; color: var(--text); margin-bottom: 14px; }
+  #search:focus { outline: none; border-color: rgba(201,168,76,.4); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .row-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .name { font-size: 15px; font-weight: 600; }
+  .slug { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .slug a { color: var(--text2); }
+  .chip { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 100px; white-space: nowrap; }
+  .chip.paid { background: var(--green-bg); color: var(--green); }
+  .chip.trial { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(201,168,76,.3); }
+  .chip.exp { background: var(--red-bg); color: var(--red); }
+  .meta { margin-top: 8px; font-size: 13px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .meta a { color: inherit; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 10px 20px; border-radius: 100px; font-size: 13px; font-weight: 600; background: var(--gold); color: #0d0d0d; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast.error { background: var(--red); color: #fff; }
+  @media (max-width: 480px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand-title">BARBERBOOK</div>
+    <div class="brand-sub">Admin</div>
+  </div>
+  <button class="btn btn-sm" id="btn-logout" hidden>Log out</button>
+</header>
+
+<!-- sign in -->
+<section class="gate" id="gate">
+  <h1>Admin sign-in</h1>
+  <p>Sign in with the Google account that owns this platform.</p>
+  <button class="btn btn-gold" id="btn-google">Continue with Google</button>
+  <div class="err" id="gate-err" role="alert"></div>
+</section>
+
+<main id="app" hidden>
+  <div class="stats">
+    <div class="stat"><b id="n-all">0</b><span>Salons</span></div>
+    <div class="stat paid"><b id="n-paid">0</b><span>Paying</span></div>
+    <div class="stat trial"><b id="n-trial">0</b><span>On trial</span></div>
+    <div class="stat exp"><b id="n-exp">0</b><span>Expired</span></div>
+  </div>
+  <input id="search" type="search" placeholder="Search by salon, owner, phone or email…" aria-label="Search salons" autocomplete="off" />
+  <div class="list" id="list"></div>
+  <p class="err" id="app-err" role="alert"></p>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = U.escapeHtml;
+const DAY = 86400000;
+let rows = [];
+
+function toast(msg, error) {
+  const el = $("toast"); el.textContent = msg; el.className = "show" + (error ? " error" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ""; }, 2500);
+}
+const fmt = ms => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+function statusOf(r) {
+  const a = r.access;
+  if (a.paid) return { key: "paid", label: `Paid · ${a.daysLeft}d left`, until: a.paidUntil };
+  if (a.active) return { key: "trial", label: `Trial · ${a.daysLeft}d left`, until: a.trialEnd };
+  return { key: "exp", label: "Expired", until: a.until };
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const counts = { paid: 0, trial: 0, exp: 0 };
+  rows.forEach(r => counts[statusOf(r).key]++);
+  $("n-all").textContent = rows.length; $("n-paid").textContent = counts.paid;
+  $("n-trial").textContent = counts.trial; $("n-exp").textContent = counts.exp;
+
+  const shown = rows.filter(r => !q || [r.name, r.slug, r.owner?.ownerName, r.owner?.phone, r.owner?.email].some(v => (v || "").toLowerCase().includes(q)));
+  $("list").innerHTML = shown.length ? shown.map(r => {
+    const st = statusOf(r), o = r.owner || {};
+    const phone = (o.phone || "").replace(/\D/g, "");
+    return `
+    <div class="row" data-slug="${esc(r.slug)}">
+      <div class="row-top">
+        <div>
+          <div class="name">${esc(r.name)}</div>
+          <div class="slug"><a href="book.html?s=${encodeURIComponent(r.slug)}" target="_blank" rel="noopener">${esc(r.slug)}</a> · joined ${fmt(r.createdAt)}</div>
+        </div>
+        <span class="chip ${st.key}">${esc(st.label)}</span>
+      </div>
+      <div class="meta">
+        <span>${esc(o.ownerName || "—")}</span>
+        ${phone ? `<a href="https://wa.me/${phone}" target="_blank" rel="noopener">${esc(o.phone)}</a>` : ""}
+        ${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ""}
+        <span>${st.key === "paid" ? "paid until" : st.key === "trial" ? "trial ends" : "ended"} ${fmt(st.until)}</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-gold btn-sm" data-act="add" data-days="30">+1 month</button>
+        <button class="btn btn-sm" data-act="add" data-days="365">+12 months</button>
+        ${r.access.paid ? `<button class="btn btn-sm btn-red" data-act="stop">Stop paid plan</button>` : ""}
+      </div>
+    </div>`;
+  }).join("") : `<p class="err" style="color:var(--text3)">No salons found.</p>`;
+}
+
+async function load() {
+  $("app-err").textContent = "";
+  try { rows = await Store.adminList(); render(); }
+  catch (e) {
+    console.error("Admin load failed:", e);
+    $("app-err").textContent = e.code === "permission-denied"
+      ? "This Google account isn't the admin (its email must be verified and match firestore.rules)."
+      : `Couldn't load salons (${e.code || e.message}).`;
+  }
+}
+
+$("list").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const r = rows.find(x => x.slug === b.closest(".row").dataset.slug); if (!r) return;
+  const now = Date.now();
+  let until, ok;
+  if (b.dataset.act === "add") {
+    until = Math.max(now, r.access.paidUntil) + Number(b.dataset.days) * DAY;   // extend from today or from the current end
+    ok = `${r.name}: active until ${fmt(until)}`;
+  } else {
+    if (!confirm(`Stop the paid plan for ${r.name}? They keep any remaining free trial.`)) return;
+    until = now - 1000; ok = `${r.name}: paid plan stopped`;
+  }
+  b.disabled = true;
+  try { await Store.setPlanUntil(r.slug, until); toast(ok); await load(); }
+  catch (err) { console.error(err); toast("Couldn't save — " + (err.code || err.message), true); b.disabled = false; }
+});
+$("search").addEventListener("input", render);
+
+$("btn-google").addEventListener("click", async () => {
+  $("gate-err").textContent = "";
+  try { await Store.signInWithGoogle(); }
+  catch (err) {
+    if (!["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(err.code)) {
+      console.error(err);
+      $("gate-err").textContent = err.code === "auth/unauthorized-domain"
+        ? "This website isn't in Firebase → Authentication → Settings → Authorized domains."
+        : `Couldn't sign in (${err.code || err.message}).`;
+    }
+  }
+});
+$("btn-logout").addEventListener("click", () => Store.signOut().then(() => location.reload()));
+
+(async () => {
+  try { await Store.init(); }
+  catch (err) { $("gate-err").textContent = `Couldn't connect (${err.message}).`; return; }
+  Store.onAuth(async user => {
+    const isAdmin = !!user && (user.email || "").toLowerCase() === window.APP_CONFIG.adminEmail.toLowerCase();
+    $("btn-logout").hidden = !user;
+    if (!user) { $("gate").hidden = false; $("app").hidden = true; return; }
+    if (!isAdmin) {
+      $("gate").hidden = false; $("app").hidden = true;
+      $("gate-err").textContent = `${user.email} is not the admin account. Log out and try another.`;
+      return;
+    }
+    $("gate").hidden = true; $("app").hidden = false;
+    await load();
+  });
+})();
+</script>
+</body>
+</html>

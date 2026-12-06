@@ -5,6 +5,15 @@
 // ─────────────────────────────────────────────────────────────
 window.APP_CONFIG = {
   appName: "BarberBook",
+
+  // ── Subscription ──
+  // Keep trialDays equal to the 14-day value in firestore.rules (isActive).
+  trialDays: 14,
+  price: "$10 / month",
+  payInstructions: "Pay with Whish Money, OMT or cash, then message us on WhatsApp and we'll activate your account within a few hours.",
+  whatsapp: "96171590629",               // international format, digits only
+  adminEmail: "sirajmassoud089@gmail.com", // can open admin.html (must match firestore.rules)
+
   firebase: {
     apiKey: "AIzaSyBk7UrbZKRqqD3VRiPa0xV-bCRKjCiqId8",
     authDomain: "barber-6fd42.firebaseapp.com",

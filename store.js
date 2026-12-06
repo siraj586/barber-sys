@@ -2,19 +2,25 @@
 //  DATA LAYER (multi-tenant) — shared by every page.
 //
 //  Firestore layout:
-//    owners/{uid}                    → who owns which salon (private)
+//    owners/{uid}                    → who owns which salon (owner + admin read)
 //    salons/{slug}                   → salon settings (public read)
-//    salons/{slug}/reservations/{id} → bookings (owner only)
+//    plans/{slug}                    → paid-until date, written ONLY by the admin (public read)
+//    salons/{slug}/reservations/{id} → bookings (owner only, while the salon is active)
 //    salons/{slug}/slots/{date_HHMM} → booked times (public read, no personal data)
+//
+//  A salon is "active" during its free trial (createdAt + trialDays)
+//  or while plans/{slug}.until is in the future. firestore.rules enforces it.
 // ─────────────────────────────────────────────────────────────
 (function () {
   const APP = window.APP_CONFIG;
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+  const DAY = 86400000;
   const clone = o => JSON.parse(JSON.stringify(o));
 
   let db = null, auth = null;
   let cfg = clone(window.TEMPLATES.barber);   // current salon's settings
   let slug = null;                            // current salon's id
+  let plan = null;                            // plans/{slug} data, or null
 
   // ─── helpers (read the current salon's settings) ───
   const pad = n => String(n).padStart(2, "0");
@@ -45,6 +51,19 @@
     },
   };
 
+  // Access state of a salon (settings + plan doc) at time `now`
+  function accessOf(salon, planDoc, now = Date.now()) {
+    const trialEnd = (salon.createdAt || 0) + APP.trialDays * DAY;
+    const paidUntil = (planDoc && planDoc.until) || 0;
+    const until = Math.max(trialEnd, paidUntil);
+    return {
+      active: until > now,
+      paid: paidUntil > now,                       // true only while a paid period is running
+      trialEnd, paidUntil, until,
+      daysLeft: Math.max(0, Math.ceil((until - now) / DAY)),
+    };
+  }
+
   function slotId(date, time) { return `${date}_${time.replace(":", "")}`; }
   function codeError(code) { const e = new Error(code); e.code = code; return e; }
   const slotTaken = () => codeError("SLOT_TAKEN");
@@ -65,6 +84,9 @@
   const Store = {
     get cfg() { return cfg; },
     get slug() { return slug; },
+    get plan() { return plan; },
+    access() { return accessOf(cfg, plan); },
+    accessOf,
 
     async init() {
       await loadScript(SDK + "firebase-app-compat.js");
@@ -83,6 +105,8 @@
       if (!snap.exists) return null;
       slug = s;
       cfg = { ...clone(window.TEMPLATES.barber), ...snap.data() };
+      const p = await db.collection("plans").doc(s).get();
+      plan = p.exists ? p.data() : null;
       return cfg;
     },
 
@@ -103,31 +127,47 @@
     },
 
     // ── auth ──
+    get user() { return auth.currentUser; },
     onAuth(cb) { auth.onAuthStateChanged(cb); },
     signIn(email, pw) { return auth.signInWithEmailAndPassword(email, pw); },
     signOut() { return auth.signOut(); },
+    async signInWithGoogle() {
+      const cred = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      return cred.user;
+    },
 
-    // Create account + salon + owner record
-    async signUp({ email, password, ownerName, phone, salonName, slug: wanted, type }) {
+    // Creates salons/{slug} + owners/{uid} for the CURRENT signed-in user
+    async createSalon({ ownerName, phone, salonName, slug: wanted, type }) {
+      const user = auth.currentUser;
+      if (!user) throw codeError("auth/no-user");
       if (!(await Store.slugAvailable(wanted))) throw codeError("SLUG_TAKEN");
-      const cred = await auth.createUserWithEmailAndPassword(email, password);
-      const uid = cred.user.uid;
       const tpl = clone(window.TEMPLATES[type] || window.TEMPLATES.barber);
+      const now = Date.now();
       const batch = db.batch();
       batch.set(db.collection("salons").doc(wanted), {
-        ownerUid: uid, name: salonName, type: "barber", ...tpl, createdAt: Date.now(),
+        ownerUid: user.uid, name: salonName, type: "barber", ...tpl, createdAt: now,
       });
-      batch.set(db.collection("owners").doc(uid), {
-        ownerName, phone, email, slug: wanted, createdAt: Date.now(),
+      batch.set(db.collection("owners").doc(user.uid), {
+        ownerName, phone, email: user.email || "", slug: wanted, createdAt: now,
       });
       try { await batch.commit(); }
       catch (e) {
-        try { await cred.user.delete(); } catch {}   // don't leave an account without a salon
         if (e.code === "permission-denied") throw codeError("SLUG_TAKEN");
         throw e;
       }
       slug = wanted;
-      return uid;
+      return user.uid;
+    },
+
+    // Email + password sign-up: account first, then the salon
+    async signUp({ email, password, ...rest }) {
+      if (!(await Store.slugAvailable(rest.slug))) throw codeError("SLUG_TAKEN");
+      const cred = await auth.createUserWithEmailAndPassword(email, password);
+      try { return await Store.createSalon(rest); }
+      catch (e) {
+        try { await cred.user.delete(); } catch {}   // don't leave an account without a salon
+        throw e;
+      }
     },
 
     // ── reservations (dashboard) ──
@@ -174,6 +214,25 @@
       batch.delete(col("reservations").doc(r.id));
       batch.delete(col("slots").doc(slotId(r.date, r.time)));
       await batch.commit();
+    },
+
+    // ── admin (rules only allow the admin's verified email) ──
+    async adminList() {
+      const [salons, plans, owners] = await Promise.all([
+        db.collection("salons").get(), db.collection("plans").get(), db.collection("owners").get(),
+      ]);
+      const planBy = {}; plans.docs.forEach(d => { planBy[d.id] = d.data(); });
+      const ownerBy = {}; owners.docs.forEach(d => { const o = d.data(); ownerBy[o.slug] = o; });
+      return salons.docs.map(d => {
+        const s = d.data();
+        return { slug: d.id, name: s.name, createdAt: s.createdAt, owner: ownerBy[d.id] || null,
+                 plan: planBy[d.id] || null, access: accessOf(s, planBy[d.id]) };
+      }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    },
+
+    // Sets "paid until". Pass a timestamp in ms (use Date.now() or less to expire it).
+    setPlanUntil(s, until) {
+      return db.collection("plans").doc(s).set({ until, updatedAt: Date.now() });
     },
   };
 

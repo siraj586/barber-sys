@@ -317,6 +317,12 @@ $("btn-again").addEventListener("click", () => {
   CFG = Store.cfg;
   $("shop-name").textContent = CFG.name.toUpperCase();
   document.title = `Book an appointment — ${CFG.name}`;
+
+  if (!Store.access().active) {          // salon's trial/subscription is over
+    $("form-view").innerHTML = `<h1>Online booking is unavailable</h1><p class="lead">${U.escapeHtml(CFG.name)} isn't taking online bookings right now. Please contact the salon directly.</p>`;
+    $("form-view").hidden = false;
+    return;
+  }
   renderServices(); renderDates();
   $("form-view").hidden = false;
 })();

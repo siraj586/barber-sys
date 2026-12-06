@@ -61,6 +61,18 @@
   .btn-primary:disabled { opacity: .5; cursor: wait; }
   .form-error { color: var(--red); font-size: 13px; text-align: center; min-height: 1em; margin-top: 10px; }
   .fine { margin-top: 12px; font-size: 12px; color: var(--text3); text-align: center; }
+  .btn-google {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2);
+    background: #fff; color: #1f1f1f; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+  }
+  .btn-google:hover { background: #f1f1f1; }
+  .btn-google:disabled { opacity: .6; cursor: wait; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--text3); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .g-note { background: var(--gold-bg); border: 1px solid rgba(201,168,76,.3); border-radius: var(--radius-sm); padding: 12px; font-size: 13.5px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; }
+  .g-note b { color: var(--text); }
+  .link-btn { background: none; border: none; color: var(--gold); font: inherit; font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -88,10 +100,19 @@
   </section>
 
   <section class="card" aria-label="Sign up or log in">
-    <div class="tabs" role="tablist">
+    <div class="tabs" id="tabs" role="tablist">
       <button class="tab active" role="tab" id="tab-signup" aria-selected="true">Create account</button>
       <button class="tab" role="tab" id="tab-login" aria-selected="false">Log in</button>
     </div>
+
+    <div id="google-box">
+      <button class="btn-google" id="btn-google" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <div class="or">or</div>
+    </div>
+    <div class="g-note" id="google-note" hidden></div>
 
     <!-- SIGN UP -->
     <form id="form-signup" class="fields" novalidate>
@@ -124,7 +145,7 @@
         <span class="hint" id="slug-preview"></span>
         <span class="field-error" id="err-s-slug"></span>
       </div>
-      <div class="row2">
+      <div class="row2" id="row-cred">
         <div class="field">
           <label for="s-email">Email</label>
           <input id="s-email" type="email" autocomplete="email" />
@@ -203,22 +224,25 @@ Object.keys(checks).forEach(f => {
   $("s-" + f).addEventListener("input", () => setErr(f, ""));
 });
 
+const activeChecks = () => Object.keys(checks).filter(f => !(googleUser && (f === "email" || f === "pass")));
+
 // ─── Sign up ───
 $("form-signup").addEventListener("submit", async e => {
   e.preventDefault();
   $("err-signup").textContent = "";
   let ok = true;
-  Object.keys(checks).forEach(f => { const m = checks[f](); setErr(f, m); if (m) ok = false; });
+  activeChecks().forEach(f => { const m = checks[f](); setErr(f, m); if (m) ok = false; });
   if (!ok) return;
 
   const btn = $("btn-signup");
   busy = true; btn.disabled = true; btn.textContent = "Creating your salon…";
   try {
-    await Store.signUp({
-      email: $("s-email").value.trim(), password: $("s-pass").value,
+    const details = {
       ownerName: $("s-owner").value.trim(), phone: $("s-phone").value.trim(),
       salonName: $("s-salon").value.trim(), slug: $("s-slug").value, type: $("s-type").value,
-    });
+    };
+    if (googleUser) await Store.createSalon(details);
+    else await Store.signUp({ email: $("s-email").value.trim(), password: $("s-pass").value, ...details });
     location.href = "dashboard.html";
   } catch (err) {
     if (err.code === "SLUG_TAKEN") setErr("slug", "This link is already taken. Try another one.");
@@ -249,13 +273,57 @@ $("form-login").addEventListener("submit", async e => {
   busy = false; btn.disabled = false; btn.textContent = "Log in";
 });
 
-// ─── Init: already signed in? go straight to the dashboard ───
+// ─── Google sign-in ───
+let googleUser = null;   // set when a signed-in user still has to create their salon
+
+function enterOnboarding(user) {
+  googleUser = user;
+  $("tabs").hidden = true; $("google-box").hidden = true;
+  $("form-login").hidden = true; $("form-signup").hidden = false;
+  $("row-cred").hidden = true;
+  const note = $("google-note");
+  note.hidden = false;
+  note.innerHTML = `Signed in as <b>${U.escapeHtml(user.email || user.displayName || "your account")}</b>. Tell us about your salon to finish.<br><button type="button" class="link-btn" id="btn-switch">Use a different account</button>`;
+  $("btn-switch").addEventListener("click", () => Store.signOut().then(() => location.reload()));
+  if (!$("s-owner").value && user.displayName) $("s-owner").value = user.displayName;
+  $("btn-signup").textContent = "Create my salon";
+  setTimeout(() => $("s-phone").focus(), 50);
+}
+
+$("btn-google").addEventListener("click", async () => {
+  const btn = $("btn-google");
+  $("err-signup").textContent = ""; $("err-login").textContent = "";
+  busy = true; btn.disabled = true;
+  try {
+    const user = await Store.signInWithGoogle();
+    if (await Store.loadMySalon(user.uid)) { location.href = "dashboard.html"; return; }
+    busy = false;
+    enterOnboarding(user);
+  } catch (err) {
+    busy = false;
+    if (["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(err.code)) { /* user closed the window */ }
+    else {
+      console.error("Google sign-in failed:", err);
+      const msg = err.code === "auth/popup-blocked" ? "Your browser blocked the Google window. Allow pop-ups for this site and try again."
+        : err.code === "auth/unauthorized-domain" ? "This website isn't authorized for Google sign-in yet (add it in Firebase → Authentication → Settings → Authorized domains)."
+        : err.code === "auth/operation-not-allowed" ? "Google sign-in isn't enabled yet (Firebase → Authentication → Sign-in method)."
+        : `Couldn't sign in with Google (${err.code || err.message}). Try again.`;
+      (!$("form-login").hidden ? $("err-login") : $("err-signup")).textContent = msg;
+    }
+  }
+  btn.disabled = false;
+});
+
+// ─── Init: already signed in? go straight to the dashboard (or finish the setup) ───
 (async () => {
   try { await Store.init(); }
   catch (err) { console.error("Init failed:", err); $("err-signup").textContent = `Couldn't connect (${err.message}). Check your internet and reload the page.`; return; }
   Store.onAuth(async user => {
-    if (!user || busy) return;
-    try { if (await Store.loadMySalon(user.uid)) location.replace("dashboard.html"); } catch {}
+    if (!user || busy || googleUser) return;
+    try {
+      if (await Store.loadMySalon(user.uid)) location.replace("dashboard.html");
+      else enterOnboarding(user);          // signed in, but no salon yet
+    } catch {}
   });
 })();
 </script>

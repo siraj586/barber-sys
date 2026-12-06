@@ -303,6 +303,22 @@
   #toast.new { background: var(--green); color: #07140d; }
   #toast.error { background: var(--red); color: #fff; }
 
+  /* ─── PAYWALL + TRIAL BANNER ─── */
+  .paywall { min-height: calc(100dvh - 70px); display: grid; place-items: center; padding: 24px 16px; }
+  .paywall-card { width: 100%; max-width: 420px; text-align: center; background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px; padding: 28px 22px; }
+  .pw-icon { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; background: var(--gold-bg); border: 1px solid rgba(201,168,76,.4); display: grid; place-items: center; }
+  .paywall-card h1 { font-size: 21px; margin-bottom: 8px; }
+  .pw-sub { color: var(--text2); font-size: 14px; line-height: 1.5; }
+  .pw-price { font-size: 30px; font-weight: 600; color: var(--gold); margin: 18px 0 6px; }
+  .pw-how { color: var(--text2); font-size: 13.5px; line-height: 1.55; margin-bottom: 18px; }
+  .pw-btn { display: block; padding: 13px; text-decoration: none; text-align: center; margin-bottom: 10px; }
+  .paywall-card .btn-cancel { width: 100%; flex: none; }
+  .trial-banner { margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--gold-bg); border: 1px solid rgba(201,168,76,.3); color: var(--text2); font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .trial-banner b { color: var(--gold); }
+  .trial-banner a { color: var(--gold); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .trial-banner.warn { border-color: rgba(224,82,82,.45); background: var(--red-bg); }
+  .trial-banner.warn b, .trial-banner.warn a { color: var(--red); }
+
   /* ─── SETTINGS ─── */
   .modal.tall { max-height: 92dvh; overflow-y: auto; }
   .field .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); }
@@ -335,7 +351,7 @@
       <line x1="14.8" y1="26.8" x2="35" y2="6" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <div>
-      <div class="brand-title" id="shop-name">SALON SULTAN</div>
+      <div class="brand-title" id="shop-name">BARBERBOOK</div>
       <div class="brand-sub">Barber Reservations</div>
     </div>
   </div>
@@ -356,7 +372,25 @@
   </div>
 </header>
 
+<!-- PAYWALL (shown when the trial/subscription is over) -->
+<section class="paywall" id="paywall" hidden>
+  <div class="paywall-card">
+    <div class="pw-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+    <h1>Your free trial has ended</h1>
+    <p class="pw-sub">Subscribe to keep receiving bookings. Your appointments and settings are safe and will be there when you come back.</p>
+    <div class="pw-price" id="pw-price"></div>
+    <p class="pw-how" id="pw-how"></p>
+    <a class="btn-save pw-btn" id="pw-wa" target="_blank" rel="noopener">Message us on WhatsApp</a>
+    <button class="btn-cancel" id="pw-logout">Log out</button>
+  </div>
+</section>
+
 <main id="app" hidden>
+
+  <div class="trial-banner" id="trial-banner" hidden>
+    <span id="trial-text"></span>
+    <a id="trial-link" target="_blank" rel="noopener">Subscribe</a>
+  </div>
 
   <!-- TODAY'S EARNINGS -->
   <div class="earn">
@@ -1058,6 +1092,41 @@ $("btn-save-settings").addEventListener("click", saveSettings);
 
 $("btn-logout").addEventListener("click", () => Store.signOut().then(() => location.replace("index.html")));
 
+// ─── SUBSCRIPTION ──────────────────────────────────────────────────
+function whatsappLink(text) {
+  return `https://wa.me/${window.APP_CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+}
+function subscribeMessage() {
+  return `Hi, I'd like to activate my BarberBook subscription. My salon link is: ${Store.slug}`;
+}
+
+function showPaywall() {
+  const A = window.APP_CONFIG;
+  document.title = "Subscribe — BarberBook";
+  $("shop-name").textContent = CFG.name.toUpperCase();
+  $("app").hidden = true; $("header-actions").hidden = true;
+  $("pw-price").textContent = A.price;
+  $("pw-how").textContent = A.payInstructions;
+  $("pw-wa").href = whatsappLink(subscribeMessage());
+  $("paywall").hidden = false;
+}
+
+function showTrialBanner(acc) {
+  const el = $("trial-banner");
+  const d = acc.daysLeft, days = `${d} day${d === 1 ? "" : "s"}`;
+  let text = null, warn = false;
+  if (!acc.paid) { text = `Free trial: <b>${days}</b> left`; warn = d <= 3; }
+  else if (d <= 5) { text = `Your subscription ends in <b>${days}</b>`; warn = true; }
+  if (!text) { el.hidden = true; return; }
+  $("trial-text").innerHTML = text;
+  $("trial-link").textContent = acc.paid ? "Renew" : "Subscribe";
+  $("trial-link").href = whatsappLink(subscribeMessage());
+  el.classList.toggle("warn", warn);
+  el.hidden = false;
+}
+
+$("pw-logout").addEventListener("click", () => Store.signOut().then(() => location.replace("index.html")));
+
 // ─── INIT ──────────────────────────────────────────────────────────
 (async function init() {
   try { await Store.init(); }
@@ -1079,7 +1148,9 @@ $("btn-logout").addEventListener("click", () => Store.signOut().then(() => locat
     }
 
     CFG = Store.cfg;
-    applyBranding(); buildServiceSelect();
+    const acc = Store.access();
+    if (!acc.active) { showPaywall(); return; }       // trial over and not paid → locked
+    applyBranding(); buildServiceSelect(); showTrialBanner(acc);
     $("app").hidden = false; $("header-actions").hidden = false;
     Store.subscribe(onData, () => showToast("Lost connection to bookings — reload the page", "error"));
   });
