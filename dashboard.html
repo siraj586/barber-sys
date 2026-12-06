@@ -1130,7 +1130,7 @@ $("pw-logout").addEventListener("click", () => Store.signOut().then(() => locati
 // ─── INIT ──────────────────────────────────────────────────────────
 (async function init() {
   try { await Store.init(); }
-  catch { showToast("Can't connect — check your internet and reload", "error"); return; }
+  catch (e) { console.error("Init failed:", e); showToast(`Can't connect (${e.message}) — reload the page`, "error"); return; }
 
   let started = false;
   Store.onAuth(async user => {
@@ -1140,7 +1140,7 @@ $("pw-logout").addEventListener("click", () => Store.signOut().then(() => locati
 
     let salon = null;
     try { salon = await Store.loadMySalon(user.uid); }
-    catch { started = false; showToast("Couldn't load your salon — reload the page", "error"); return; }
+    catch (e) { console.error("Load salon failed:", e); started = false; showToast(`Couldn't load your salon (${e.code || e.message}) — reload the page`, "error"); return; }
     if (!salon) {
       showToast("No salon is linked to this account", "error");
       setTimeout(() => Store.signOut().then(() => location.replace("index.html")), 2500);
