@@ -1,18 +1,22 @@
 // ─────────────────────────────────────────────────────────────
-//  DATA LAYER — shared by the dashboard and the booking page.
-//  Demo mode  → localStorage (this browser only)
-//  Live mode  → Firebase Firestore (customers' bookings reach the barber instantly)
+//  DATA LAYER (multi-tenant) — shared by every page.
+//
+//  Firestore layout:
+//    owners/{uid}                    → who owns which salon (private)
+//    salons/{slug}                   → salon settings (public read)
+//    salons/{slug}/reservations/{id} → bookings (owner only)
+//    salons/{slug}/slots/{date_HHMM} → booked times (public read, no personal data)
 // ─────────────────────────────────────────────────────────────
 (function () {
-  const CFG = window.SHOP_CONFIG;
-  const LS_KEY = "number1_reservations";
+  const APP = window.APP_CONFIG;
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  const live = !!(CFG.firebase && CFG.firebase.apiKey);
+  const clone = o => JSON.parse(JSON.stringify(o));
 
   let db = null, auth = null;
-  const localListeners = [];
+  let cfg = clone(window.TEMPLATES.barber);   // current salon's settings
+  let slug = null;                            // current salon's id
 
-  // ─── helpers ───
+  // ─── helpers (read the current salon's settings) ───
   const pad = n => String(n).padStart(2, "0");
   const U = {
     localDate(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; },
@@ -27,22 +31,23 @@
       const [h, m] = t.split(":").map(Number);
       return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? "PM" : "AM"}`;
     },
-    money(n) { return CFG.currency + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-US"); },
+    money(n) { return cfg.currency + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-US"); },
     escapeHtml(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); },
-    serviceById(id) { return CFG.services.find(s => s.id === id) || null; },
+    serviceById(id) { return cfg.services.find(s => s.id === id) || null; },
+    slugify(s) { return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); },
     timeSlots() {
       const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
       const out = [];
-      for (let m = toMin(CFG.openTime); m + CFG.slotMinutes <= toMin(CFG.closeTime); m += CFG.slotMinutes) {
+      for (let m = toMin(cfg.openTime); m + cfg.slotMinutes <= toMin(cfg.closeTime); m += cfg.slotMinutes) {
         out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
       }
       return out;
     },
   };
 
-  function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
   function slotId(date, time) { return `${date}_${time.replace(":", "")}`; }
-  function slotTaken() { const e = new Error("SLOT_TAKEN"); e.code = "SLOT_TAKEN"; return e; }
+  function codeError(code) { const e = new Error(code); e.code = code; return e; }
+  const slotTaken = () => codeError("SLOT_TAKEN");
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -53,46 +58,81 @@
     });
   }
 
-  // ─── localStorage backend ───
-  function lsRead() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; } }
-  function lsWrite(list) {
-    localStorage.setItem(LS_KEY, JSON.stringify(list));
-    localListeners.forEach(cb => cb(list));
-  }
-  function lsConflict(list, date, time, exceptId) {
-    return list.some(x => x.id !== exceptId && x.date === date && x.time === time && x.status !== "done");
-  }
+  const salonRef = () => db.collection("salons").doc(slug);
+  const col = name => salonRef().collection(name);
 
   // ─── public API ───
   const Store = {
-    live,
+    get cfg() { return cfg; },
+    get slug() { return slug; },
 
     async init() {
-      if (!live) return;
       await loadScript(SDK + "firebase-app-compat.js");
       await Promise.all([
         loadScript(SDK + "firebase-firestore-compat.js"),
         loadScript(SDK + "firebase-auth-compat.js"),
       ]);
-      firebase.initializeApp(CFG.firebase);
+      firebase.initializeApp(APP.firebase);
       db = firebase.firestore();
       auth = firebase.auth();
     },
 
-    // Barber login (live mode only)
-    onAuth(cb) { if (!live) return cb({ local: true }); auth.onAuthStateChanged(cb); },
-    signIn(email, pw) { return auth.signInWithEmailAndPassword(email, pw); },
-    signOut() { return live ? auth.signOut() : Promise.resolve(); },
+    // ── salons ──
+    async loadSalon(s) {
+      const snap = await db.collection("salons").doc(s).get();
+      if (!snap.exists) return null;
+      slug = s;
+      cfg = { ...clone(window.TEMPLATES.barber), ...snap.data() };
+      return cfg;
+    },
 
-    // Live list of all reservations (dashboard)
-    subscribe(cb, onError) {
-      if (!live) {
-        localListeners.push(cb);
-        window.addEventListener("storage", e => { if (e.key === LS_KEY) cb(lsRead()); });
-        cb(lsRead());
-        return;
+    async slugAvailable(s) {
+      return !(await db.collection("salons").doc(s).get()).exists;
+    },
+
+    // Finds the salon that belongs to a signed-in owner
+    async loadMySalon(uid) {
+      const o = await db.collection("owners").doc(uid).get();
+      if (!o.exists) return null;
+      return Store.loadSalon(o.data().slug);
+    },
+
+    async saveSettings(patch) {
+      await salonRef().update(patch);
+      cfg = { ...cfg, ...patch };
+    },
+
+    // ── auth ──
+    onAuth(cb) { auth.onAuthStateChanged(cb); },
+    signIn(email, pw) { return auth.signInWithEmailAndPassword(email, pw); },
+    signOut() { return auth.signOut(); },
+
+    // Create account + salon + owner record
+    async signUp({ email, password, ownerName, phone, salonName, slug: wanted, type }) {
+      if (!(await Store.slugAvailable(wanted))) throw codeError("SLUG_TAKEN");
+      const cred = await auth.createUserWithEmailAndPassword(email, password);
+      const uid = cred.user.uid;
+      const tpl = clone(window.TEMPLATES[type] || window.TEMPLATES.barber);
+      const batch = db.batch();
+      batch.set(db.collection("salons").doc(wanted), {
+        ownerUid: uid, name: salonName, type: "barber", ...tpl, createdAt: Date.now(),
+      });
+      batch.set(db.collection("owners").doc(uid), {
+        ownerName, phone, email, slug: wanted, createdAt: Date.now(),
+      });
+      try { await batch.commit(); }
+      catch (e) {
+        try { await cred.user.delete(); } catch {}   // don't leave an account without a salon
+        if (e.code === "permission-denied") throw codeError("SLUG_TAKEN");
+        throw e;
       }
-      db.collection("reservations").onSnapshot(
+      slug = wanted;
+      return uid;
+    },
+
+    // ── reservations (dashboard) ──
+    subscribe(cb, onError) {
+      col("reservations").onSnapshot(
         snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
         onError
       );
@@ -100,22 +140,14 @@
 
     // Booked times on a date (booking page) — exposes only times, never names/phones
     async takenTimes(date) {
-      if (!live) return lsRead().filter(r => r.date === date && r.status !== "done").map(r => r.time);
-      const snap = await db.collection("slots").where("date", "==", date).get();
+      const snap = await col("slots").where("date", "==", date).get();
       return snap.docs.map(d => d.data().time);
     },
 
     async add(r) {
-      if (!live) {
-        const list = lsRead();
-        if (lsConflict(list, r.date, r.time)) throw slotTaken();
-        const rec = { id: genId(), ...r };
-        list.push(rec); lsWrite(list);
-        return rec;
-      }
-      const slotRef = db.collection("slots").doc(slotId(r.date, r.time));
+      const slotRef = col("slots").doc(slotId(r.date, r.time));
       if ((await slotRef.get()).exists) throw slotTaken();
-      const ref = db.collection("reservations").doc();
+      const ref = col("reservations").doc();
       const batch = db.batch();
       batch.set(slotRef, { date: r.date, time: r.time, resId: ref.id });
       batch.set(ref, r);
@@ -126,28 +158,21 @@
 
     async update(id, patch, prev) {
       const moved = patch.date && patch.time && (patch.date !== prev.date || patch.time !== prev.time);
-      if (!live) {
-        const list = lsRead();
-        if (moved && lsConflict(list, patch.date, patch.time, id)) throw slotTaken();
-        lsWrite(list.map(x => (x.id === id ? { ...x, ...patch } : x)));
-        return;
-      }
       const batch = db.batch();
       if (moved) {
-        const newSlot = db.collection("slots").doc(slotId(patch.date, patch.time));
+        const newSlot = col("slots").doc(slotId(patch.date, patch.time));
         if ((await newSlot.get()).exists) throw slotTaken();
-        batch.delete(db.collection("slots").doc(slotId(prev.date, prev.time)));
+        batch.delete(col("slots").doc(slotId(prev.date, prev.time)));
         batch.set(newSlot, { date: patch.date, time: patch.time, resId: id });
       }
-      batch.update(db.collection("reservations").doc(id), patch);
+      batch.update(col("reservations").doc(id), patch);
       await batch.commit();
     },
 
     async remove(r) {
-      if (!live) { lsWrite(lsRead().filter(x => x.id !== r.id)); return; }
       const batch = db.batch();
-      batch.delete(db.collection("reservations").doc(r.id));
-      batch.delete(db.collection("slots").doc(slotId(r.date, r.time)));
+      batch.delete(col("reservations").doc(r.id));
+      batch.delete(col("slots").doc(slotId(r.date, r.time)));
       await batch.commit();
     },
   };

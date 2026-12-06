@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Salon Sultan — Reservations</title>
+<title>Dashboard — BarberBook</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
@@ -303,6 +303,20 @@
   #toast.new { background: var(--green); color: #07140d; }
   #toast.error { background: var(--red); color: #fff; }
 
+  /* ─── SETTINGS ─── */
+  .modal.tall { max-height: 92dvh; overflow-y: auto; }
+  .field .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; }
+  .day-chip { position: relative; }
+  .day-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+  .day-chip span { display: block; padding: 8px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: rgba(255,255,255,.04); font-size: 13px; color: var(--text2); }
+  .day-chip input:checked + span { border-color: rgba(224,82,82,.5); background: var(--red-bg); color: var(--red); }
+  .day-chip input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .svc-list { display: flex; flex-direction: column; gap: 8px; }
+  .svc-row { display: grid; grid-template-columns: 1fr 90px 36px; gap: 8px; align-items: center; }
+  .add-svc { margin-top: 4px; flex: none; }
+  #set-link { color: var(--text2); }
+
   @media (max-width: 420px) {
     .btn-label { display: none; }
     .btn-add { padding: 9px 11px; }
@@ -326,10 +340,13 @@
     </div>
   </div>
   <div class="header-actions" id="header-actions" hidden>
+    <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    </button>
     <button class="icon-btn" id="btn-link" title="Copy customer booking link" aria-label="Copy customer booking link">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1.5-1.5"/></svg>
     </button>
-    <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out" hidden>
+    <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
     </button>
     <button class="btn-add" id="btn-add">
@@ -339,26 +356,7 @@
   </div>
 </header>
 
-<!-- LOGIN (live mode only) -->
-<section class="login" id="login-view" hidden>
-  <h1>Sign in</h1>
-  <p>Sign in with the barber account to see bookings.</p>
-  <div class="field">
-    <label for="l-email">Email</label>
-    <input id="l-email" type="email" autocomplete="username" />
-  </div>
-  <div class="field">
-    <label for="l-pass">Password</label>
-    <input id="l-pass" type="password" autocomplete="current-password" />
-  </div>
-  <span class="field-error" id="err-login"></span>
-  <div class="modal-actions"><button class="btn-save" id="btn-login">Sign in</button></div>
-</section>
-
 <main id="app" hidden>
-  <div class="demo-banner" id="demo-banner" hidden>
-    <b>Demo mode</b> — bookings are saved in this browser only. To receive bookings from customers' phones, connect Firebase (see SETUP.md).
-  </div>
 
   <!-- TODAY'S EARNINGS -->
   <div class="earn">
@@ -507,6 +505,66 @@
   </div>
 </div>
 
+<!-- SETTINGS MODAL -->
+<div class="overlay" id="overlay-settings">
+  <div class="modal tall" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-head">
+      <div class="modal-title" id="settings-title">Salon settings</div>
+      <button class="close-btn" id="btn-close-settings" aria-label="Close">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="field form-full">
+        <label for="set-link">Your booking link</label>
+        <input type="text" id="set-link" readonly />
+      </div>
+      <div class="field form-full">
+        <label for="set-name">Salon name</label>
+        <input type="text" id="set-name" autocomplete="off" />
+        <span class="field-error" id="err-set-name"></span>
+      </div>
+      <div class="field">
+        <label for="set-open">Opens</label>
+        <input type="time" id="set-open" />
+      </div>
+      <div class="field">
+        <label for="set-close">Closes</label>
+        <input type="time" id="set-close" />
+      </div>
+      <div class="field form-full"><span class="field-error" id="err-set-hours"></span></div>
+      <div class="field">
+        <label for="set-slot">Appointment length</label>
+        <select id="set-slot">
+          <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
+          <option value="45">45 min</option><option value="60">60 min</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="set-currency">Currency symbol</label>
+        <input type="text" id="set-currency" maxlength="4" />
+      </div>
+      <div class="field form-full">
+        <label for="set-ahead">Days customers can book ahead</label>
+        <input type="number" id="set-ahead" min="1" max="90" inputmode="numeric" />
+        <span class="field-error" id="err-set-ahead"></span>
+      </div>
+      <div class="field form-full" role="group" aria-labelledby="lbl-days">
+        <span class="lbl" id="lbl-days">Closed days</span>
+        <div class="days" id="set-days"></div>
+      </div>
+      <div class="field form-full" role="group" aria-labelledby="lbl-svcs">
+        <span class="lbl" id="lbl-svcs">Services</span>
+        <div class="svc-list" id="set-services"></div>
+        <button type="button" class="btn-cancel add-svc" id="btn-add-svc">+ Add service</button>
+        <span class="field-error" id="err-set-services"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancel-settings">Cancel</button>
+      <button class="btn-save" id="btn-save-settings">Save settings</button>
+    </div>
+  </div>
+</div>
+
 <!-- DELETE CONFIRM -->
 <div class="overlay" id="overlay-delete">
   <div class="delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
@@ -525,7 +583,7 @@
 <script src="config.js"></script>
 <script src="store.js"></script>
 <script>
-const CFG = window.SHOP_CONFIG;
+let CFG = null;   // current salon's settings, loaded in init()
 const $ = id => document.getElementById(id);
 const { localDate, addDays, formatDate, formatTime, escapeHtml, money, serviceById } = U;
 
@@ -715,11 +773,13 @@ function closeOverlay(id) {
   $(id).classList.remove("open");
   if (lastFocus) lastFocus.focus();
 }
-function closeAll() { ["overlay-form", "overlay-done", "overlay-delete"].forEach(closeOverlay); }
+function closeAll() { ["overlay-form", "overlay-done", "overlay-delete", "overlay-settings"].forEach(closeOverlay); }
 
 // ─── ADD / EDIT ────────────────────────────────────────────────────
-$("f-service").innerHTML = `<option value="">— None —</option>` +
-  CFG.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} · ${money(s.price)}</option>`).join("");
+function buildServiceSelect() {
+  $("f-service").innerHTML = `<option value="">— None —</option>` +
+    CFG.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} · ${money(s.price)}</option>`).join("");
+}
 
 function clearFormErrors() {
   ["name", "phone", "date", "time"].forEach(f => { $(`err-${f}`).textContent = ""; $(`f-${f}`).classList.remove("err"); });
@@ -849,7 +909,7 @@ $("btn-confirm-done").addEventListener("click", confirmDone);
 $("btn-del-cancel").addEventListener("click", () => closeOverlay("overlay-delete"));
 $("btn-del-confirm").addEventListener("click", handleDelete);
 
-["overlay-form", "overlay-done", "overlay-delete"].forEach(id =>
+["overlay-form", "overlay-done", "overlay-delete", "overlay-settings"].forEach(id =>
   $(id).addEventListener("click", function (e) { if (e.target === this) closeOverlay(id); }));
 
 $("search").addEventListener("input", function () { searchQuery = this.value.trim().toLowerCase(); renderAppointments(); });
@@ -882,7 +942,7 @@ $("day-pick").addEventListener("click", () => { const i = $("day-input"); i.show
 $("day-input").addEventListener("change", e => { if (e.target.value) { dayView = e.target.value; renderCompleted(); } });
 
 $("btn-link").addEventListener("click", async () => {
-  const url = new URL("book.html", location.href).href;
+  const url = new URL("book.html?s=" + encodeURIComponent(Store.slug), location.href).href;
   try { await navigator.clipboard.writeText(url); showToast("Booking link copied — share it with customers"); }
   catch { prompt("Copy this booking link:", url); }
 });
@@ -892,41 +952,135 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && e.target.tagName !== "BUTTON") {
     if ($("overlay-form").classList.contains("open")) handleSave();
     else if ($("overlay-done").classList.contains("open")) confirmDone();
-    else if (!$("login-view").hidden) doLogin();
   }
 });
 
 // Refresh "today" labels when the day rolls over
 setInterval(() => { if (!$("app").hidden) render(); }, 60_000);
 
-// ─── LOGIN ─────────────────────────────────────────────────────────
-async function doLogin() {
-  $("err-login").textContent = "";
-  try { await Store.signIn($("l-email").value.trim(), $("l-pass").value); }
-  catch { $("err-login").textContent = "Email or password doesn't match. Try again."; }
+// ─── SETTINGS ──────────────────────────────────────────────────────
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+let settingsServices = [];
+
+function bookingLink() { return new URL("book.html?s=" + encodeURIComponent(Store.slug), location.href).href; }
+
+function applyBranding() {
+  $("shop-name").textContent = CFG.name.toUpperCase();
+  $("cur-sym").textContent = CFG.currency;
+  document.title = `${CFG.name} — Dashboard`;
 }
-$("btn-login").addEventListener("click", doLogin);
-$("btn-logout").addEventListener("click", () => Store.signOut().then(() => location.reload()));
+
+function renderServiceRows() {
+  $("set-services").innerHTML = settingsServices.map((s, i) => `
+    <div class="svc-row" data-i="${i}">
+      <input class="svc-name-in" type="text" value="${escapeHtml(s.name)}" placeholder="Service name" aria-label="Service name" autocomplete="off" />
+      <input class="svc-price-in" type="number" min="0" step="0.5" value="${Number(s.price) || 0}" inputmode="decimal" aria-label="Price" />
+      <button type="button" class="icon-btn danger svc-del" aria-label="Remove service">${ICON.trash}</button>
+    </div>`).join("");
+}
+
+function openSettings() {
+  $("set-link").value = bookingLink();
+  $("set-name").value = CFG.name;
+  $("set-open").value = CFG.openTime;
+  $("set-close").value = CFG.closeTime;
+  $("set-slot").value = String(CFG.slotMinutes);
+  $("set-currency").value = CFG.currency;
+  $("set-ahead").value = CFG.daysAhead;
+  $("set-days").innerHTML = DAY_NAMES.map((d, i) =>
+    `<label class="day-chip"><input type="checkbox" value="${i}" ${CFG.closedDays.includes(i) ? "checked" : ""} /><span>${d}</span></label>`).join("");
+  settingsServices = CFG.services.map(s => ({ ...s }));
+  renderServiceRows();
+  ["name", "hours", "ahead", "services"].forEach(f => $(`err-set-${f}`).textContent = "");
+  openOverlay("overlay-settings", "set-name");
+}
+
+$("set-services").addEventListener("input", e => {
+  const row = e.target.closest(".svc-row"); if (!row) return;
+  const s = settingsServices[+row.dataset.i];
+  if (e.target.classList.contains("svc-name-in")) s.name = e.target.value;
+  else if (e.target.classList.contains("svc-price-in")) s.price = parseFloat(e.target.value) || 0;
+  $("err-set-services").textContent = "";
+});
+$("set-services").addEventListener("click", e => {
+  const b = e.target.closest(".svc-del"); if (!b) return;
+  settingsServices.splice(+b.closest(".svc-row").dataset.i, 1);
+  renderServiceRows();
+});
+$("btn-add-svc").addEventListener("click", () => {
+  settingsServices.push({ id: null, name: "", price: 0 });
+  renderServiceRows();
+  const rows = document.querySelectorAll(".svc-name-in");
+  rows[rows.length - 1].focus();
+});
+
+async function saveSettings() {
+  const name = $("set-name").value.trim();
+  const openTime = $("set-open").value, closeTime = $("set-close").value;
+  const slotMinutes = parseInt($("set-slot").value, 10);
+  const currency = $("set-currency").value.trim() || "$";
+  const daysAhead = parseInt($("set-ahead").value, 10);
+  const closedDays = [...document.querySelectorAll("#set-days input:checked")].map(i => +i.value);
+  const filled = settingsServices.filter(s => s.name.trim());
+
+  ["name", "hours", "ahead", "services"].forEach(f => $(`err-set-${f}`).textContent = "");
+  let bad = false;
+  if (name.length < 2) { $("err-set-name").textContent = "Enter your salon name"; bad = true; }
+  if (!openTime || !closeTime || openTime >= closeTime) { $("err-set-hours").textContent = "Closing time must be after opening time"; bad = true; }
+  if (!(daysAhead >= 1 && daysAhead <= 90)) { $("err-set-ahead").textContent = "Enter a number from 1 to 90"; bad = true; }
+  if (!filled.length) { $("err-set-services").textContent = "Add at least one service"; bad = true; }
+  if (closedDays.length >= 7) { $("err-set-hours").textContent = "You can't close every day of the week"; bad = true; }
+  if (bad) return;
+
+  // Give each new service a unique id (existing ones keep theirs)
+  const used = new Set(filled.map(s => s.id).filter(Boolean));
+  const services = filled.map(s => {
+    if (s.id) return { id: s.id, name: s.name.trim(), price: Math.max(0, Number(s.price) || 0) };
+    let base = U.slugify(s.name) || "service", id = base, n = 2;
+    while (used.has(id)) id = `${base}-${n++}`;
+    used.add(id);
+    return { id, name: s.name.trim(), price: Math.max(0, Number(s.price) || 0) };
+  });
+
+  try {
+    await Store.saveSettings({ name, openTime, closeTime, slotMinutes, currency, daysAhead, closedDays, services });
+    CFG = Store.cfg;
+    applyBranding(); buildServiceSelect(); render();
+    closeOverlay("overlay-settings");
+    showToast("Settings saved ✓");
+  } catch { showToast("Couldn't save — check your connection", "error"); }
+}
+
+$("btn-settings").addEventListener("click", openSettings);
+$("btn-close-settings").addEventListener("click", () => closeOverlay("overlay-settings"));
+$("btn-cancel-settings").addEventListener("click", () => closeOverlay("overlay-settings"));
+$("btn-save-settings").addEventListener("click", saveSettings);
+
+$("btn-logout").addEventListener("click", () => Store.signOut().then(() => location.replace("index.html")));
 
 // ─── INIT ──────────────────────────────────────────────────────────
-$("shop-name").textContent = CFG.name;
-$("cur-sym").textContent = CFG.currency;
-
 (async function init() {
   try { await Store.init(); }
   catch { showToast("Can't connect — check your internet and reload", "error"); return; }
-  $("demo-banner").hidden = Store.live;
-  $("btn-logout").hidden = !Store.live;
 
-  let subscribed = false;
-  Store.onAuth(user => {
-    const signedIn = !!user;
-    $("login-view").hidden = signedIn;
-    $("app").hidden = !signedIn;
-    $("header-actions").hidden = !signedIn;
-    if (!signedIn) { setTimeout(() => $("l-email").focus(), 50); return; }
-    if (subscribed) return;
-    subscribed = true;
+  let started = false;
+  Store.onAuth(async user => {
+    if (!user) { location.replace("index.html"); return; }
+    if (started) return;
+    started = true;
+
+    let salon = null;
+    try { salon = await Store.loadMySalon(user.uid); }
+    catch { started = false; showToast("Couldn't load your salon — reload the page", "error"); return; }
+    if (!salon) {
+      showToast("No salon is linked to this account", "error");
+      setTimeout(() => Store.signOut().then(() => location.replace("index.html")), 2500);
+      return;
+    }
+
+    CFG = Store.cfg;
+    applyBranding(); buildServiceSelect();
+    $("app").hidden = false; $("header-actions").hidden = false;
     Store.subscribe(onData, () => showToast("Lost connection to bookings — reload the page", "error"));
   });
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Book an Appointment — Salon Sultan</title>
+<title>Book an Appointment</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
@@ -96,14 +96,14 @@
       <line x1="14.8" y1="26.8" x2="35" y2="6" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <div>
-      <div class="brand-title" id="shop-name">SALON SULTAN</div>
+      <div class="brand-title" id="shop-name">BOOKING</div>
       <div class="brand-sub">Barber Shop</div>
     </div>
   </div>
 </header>
 
 <main>
-  <section id="form-view">
+  <section id="form-view" hidden>
     <h1>Book an appointment</h1>
     <p class="lead">Pick a service and a time — we'll see you then.</p>
 
@@ -161,11 +161,9 @@
 <script src="config.js"></script>
 <script src="store.js"></script>
 <script>
-const CFG = window.SHOP_CONFIG;
+let CFG = null;   // the salon's settings, loaded in init
 const $ = id => document.getElementById(id);
 const sel = { service: null, date: null, time: null };
-
-$("shop-name").textContent = CFG.name;
 
 // ─── Services ───
 function renderServices() {
@@ -302,9 +300,25 @@ $("btn-again").addEventListener("click", () => {
 
 // ─── Init ───
 (async () => {
-  renderServices(); renderDates();
   try { await Store.init(); }
-  catch { $("form-error").textContent = "Couldn't connect. Check your internet and reload the page."; }
+  catch { $("form-view").hidden = false; $("form-error").textContent = "Couldn't connect. Check your internet and reload the page."; return; }
+
+  const slug = (new URLSearchParams(location.search).get("s") || "").toLowerCase();
+  let salon = null;
+  try { salon = slug ? await Store.loadSalon(slug) : null; }
+  catch { $("form-view").hidden = false; $("form-error").textContent = "Couldn't connect. Check your internet and reload the page."; return; }
+
+  if (!salon) {
+    $("form-view").innerHTML = `<h1>Salon not found</h1><p class="lead">Check the booking link and try again.</p>`;
+    $("form-view").hidden = false;
+    return;
+  }
+
+  CFG = Store.cfg;
+  $("shop-name").textContent = CFG.name.toUpperCase();
+  document.title = `Book an appointment — ${CFG.name}`;
+  renderServices(); renderDates();
+  $("form-view").hidden = false;
 })();
 </script>
 </body>

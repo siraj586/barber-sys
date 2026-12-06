@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BarberBook — Online booking for your barber shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #c9a84c; --gold-dim: #a07830; --gold-bg: rgba(201,168,76,0.08);
+    --bg: #0d0d0d; --bg2: #141414; --bg3: #1a1a1a;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8; --text2: rgba(240,237,232,0.6); --text3: rgba(240,237,232,0.3);
+    --red: #e05252; --radius: 14px; --radius-sm: 9px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  header { padding: 18px 20px; display: flex; align-items: center; gap: 11px; max-width: 1000px; margin: 0 auto; }
+  .brand-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px; color: var(--gold); line-height: 1; }
+
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 10px 20px 60px; display: grid; gap: 36px; }
+  @media (min-width: 860px) { .wrap { grid-template-columns: 1.05fr 1fr; align-items: start; padding-top: 40px; } }
+
+  .hero h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; font-weight: 600; letter-spacing: -.5px; }
+  .hero h1 em { font-style: normal; color: var(--gold); }
+  .hero p { margin-top: 14px; color: var(--text2); font-size: 16px; line-height: 1.55; max-width: 480px; }
+  .points { margin-top: 26px; display: grid; gap: 14px; list-style: none; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; color: var(--text2); line-height: 1.45; }
+  .points b { color: var(--text); font-weight: 600; display: block; }
+  .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--gold-bg); border: 1px solid rgba(201,168,76,.4); display: grid; place-items: center; margin-top: 1px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; }
+  .tab { padding: 9px; border-radius: 9px; border: none; background: transparent; color: var(--text2); font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .tab.active { background: var(--bg3); color: var(--text); box-shadow: 0 0 0 1px var(--border2); }
+
+  .fields { display: grid; gap: 14px; }
+  .row2 { display: grid; gap: 14px; }
+  @media (min-width: 520px) { .row2 { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 2px; color: var(--text3); }
+  .field input, .field select {
+    background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 11px 12px; font-size: 15px; color: var(--text); font-family: inherit; width: 100%;
+  }
+  .field select option { background: var(--bg3); }
+  .field input:focus, .field select:focus { outline: none; border-color: rgba(201,168,76,.5); }
+  .field input.err { border-color: rgba(224,82,82,.6); }
+  .field-error { font-size: 12px; color: var(--red); }
+  .hint { font-size: 12px; color: var(--text3); word-break: break-all; }
+  .hint b { color: var(--gold); font-weight: 500; }
+
+  .btn-primary {
+    width: 100%; padding: 14px; border-radius: var(--radius-sm); border: none; margin-top: 4px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim)); color: #0d0d0d;
+    font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+  }
+  .btn-primary:disabled { opacity: .5; cursor: wait; }
+  .form-error { color: var(--red); font-size: 13px; text-align: center; min-height: 1em; margin-top: 10px; }
+  .fine { margin-top: 12px; font-size: 12px; color: var(--text3); text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <circle cx="10" cy="10" r="5.5" stroke="#c9a84c" stroke-width="2"/>
+    <circle cx="10" cy="30" r="5.5" stroke="#c9a84c" stroke-width="2"/>
+    <line x1="14.8" y1="13.2" x2="35" y2="34" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+    <line x1="14.8" y1="26.8" x2="35" y2="6" stroke="#c9a84c" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <div class="brand-title">BARBERBOOK</div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Online booking for your barber shop, <em>ready in 2 minutes.</em></h1>
+    <p>Give your customers a link to book from their phone. You get a dashboard with every appointment and your daily earnings.</p>
+    <ul class="points">
+      <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>No double bookings</b>A booked time disappears from the customer page instantly.</div></li>
+      <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Instant alerts</b>New bookings pop up on your dashboard with a sound.</div></li>
+      <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Know your earnings</b>Totals for today, this week and this month.</div></li>
+      <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Your services, your prices</b>Set your hours, services and prices in one screen.</div></li>
+    </ul>
+  </section>
+
+  <section class="card" aria-label="Sign up or log in">
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" id="tab-signup" aria-selected="true">Create account</button>
+      <button class="tab" role="tab" id="tab-login" aria-selected="false">Log in</button>
+    </div>
+
+    <!-- SIGN UP -->
+    <form id="form-signup" class="fields" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="s-owner">Your name</label>
+          <input id="s-owner" type="text" autocomplete="name" />
+          <span class="field-error" id="err-s-owner"></span>
+        </div>
+        <div class="field">
+          <label for="s-phone">Phone number</label>
+          <input id="s-phone" type="tel" autocomplete="tel" placeholder="e.g. 03 123 456" />
+          <span class="field-error" id="err-s-phone"></span>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-salon">Salon name</label>
+          <input id="s-salon" type="text" autocomplete="organization" />
+          <span class="field-error" id="err-s-salon"></span>
+        </div>
+        <div class="field">
+          <label for="s-type">Type of business</label>
+          <select id="s-type"><option value="barber">Barber shop</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-slug">Your booking link</label>
+        <input id="s-slug" type="text" autocomplete="off" spellcheck="false" />
+        <span class="hint" id="slug-preview"></span>
+        <span class="field-error" id="err-s-slug"></span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-email">Email</label>
+          <input id="s-email" type="email" autocomplete="email" />
+          <span class="field-error" id="err-s-email"></span>
+        </div>
+        <div class="field">
+          <label for="s-pass">Password</label>
+          <input id="s-pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
+          <span class="field-error" id="err-s-pass"></span>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-signup" type="submit">Create my salon</button>
+      <div class="form-error" id="err-signup" role="alert"></div>
+    </form>
+
+    <!-- LOG IN -->
+    <form id="form-login" class="fields" novalidate hidden>
+      <div class="field">
+        <label for="l-email">Email</label>
+        <input id="l-email" type="email" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="l-pass">Password</label>
+        <input id="l-pass" type="password" autocomplete="current-password" />
+      </div>
+      <button class="btn-primary" id="btn-login" type="submit">Log in</button>
+      <div class="form-error" id="err-login" role="alert"></div>
+    </form>
+    <p class="fine">Free while we're in beta.</p>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let busy = false;        // true while sign-up / log-in is running, so auto-redirect doesn't interfere
+let slugTouched = false; // stop auto-filling the link once the owner edits it
+
+// ─── Tabs ───
+function showTab(which) {
+  const signup = which === "signup";
+  $("form-signup").hidden = !signup; $("form-login").hidden = signup;
+  $("tab-signup").classList.toggle("active", signup); $("tab-login").classList.toggle("active", !signup);
+  $("tab-signup").setAttribute("aria-selected", signup); $("tab-login").setAttribute("aria-selected", !signup);
+}
+$("tab-signup").addEventListener("click", () => showTab("signup"));
+$("tab-login").addEventListener("click", () => showTab("login"));
+
+// ─── Booking link preview ───
+function linkFor(slug) { return new URL("book.html?s=" + (slug || "your-salon"), location.href).href; }
+function updatePreview() { $("slug-preview").innerHTML = "Customers will book at <b>" + U.escapeHtml(linkFor($("s-slug").value)) + "</b>"; }
+$("s-salon").addEventListener("input", () => {
+  if (!slugTouched) { $("s-slug").value = U.slugify($("s-salon").value); setErr("slug", ""); }
+  updatePreview();
+});
+$("s-slug").addEventListener("input", () => {
+  slugTouched = true;
+  $("s-slug").value = U.slugify($("s-slug").value);
+  updatePreview();
+});
+updatePreview();
+
+// ─── Validation: on blur, cleared on input ───
+function setErr(f, msg) { $("err-s-" + f).textContent = msg; $("s-" + f).classList.toggle("err", !!msg); }
+const checks = {
+  owner: () => $("s-owner").value.trim().length >= 2 ? "" : "Please enter your name",
+  phone: () => $("s-phone").value.replace(/\D/g, "").length >= 6 ? "" : "Please enter a valid phone number",
+  salon: () => $("s-salon").value.trim().length >= 2 ? "" : "Please enter your salon name",
+  slug:  () => /^[a-z0-9-]{3,40}$/.test($("s-slug").value) ? "" : "Use 3–40 letters, numbers or dashes",
+  email: () => /^\S+@\S+\.\S+$/.test($("s-email").value.trim()) ? "" : "Please enter a valid email",
+  pass:  () => $("s-pass").value.length >= 6 ? "" : "Use at least 6 characters",
+};
+Object.keys(checks).forEach(f => {
+  $("s-" + f).addEventListener("blur", () => setErr(f, checks[f]()));
+  $("s-" + f).addEventListener("input", () => setErr(f, ""));
+});
+
+// ─── Sign up ───
+$("form-signup").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("err-signup").textContent = "";
+  let ok = true;
+  Object.keys(checks).forEach(f => { const m = checks[f](); setErr(f, m); if (m) ok = false; });
+  if (!ok) return;
+
+  const btn = $("btn-signup");
+  busy = true; btn.disabled = true; btn.textContent = "Creating your salon…";
+  try {
+    await Store.signUp({
+      email: $("s-email").value.trim(), password: $("s-pass").value,
+      ownerName: $("s-owner").value.trim(), phone: $("s-phone").value.trim(),
+      salonName: $("s-salon").value.trim(), slug: $("s-slug").value, type: $("s-type").value,
+    });
+    location.href = "dashboard.html";
+  } catch (err) {
+    if (err.code === "SLUG_TAKEN") setErr("slug", "This link is already taken. Try another one.");
+    else if (err.code === "auth/email-already-in-use") setErr("email", "This email already has an account. Log in instead.");
+    else if (err.code === "auth/weak-password") setErr("pass", "Use at least 6 characters");
+    else if (err.code === "auth/invalid-email") setErr("email", "Please enter a valid email");
+    else $("err-signup").textContent = "Couldn't create your salon. Check your connection and try again.";
+    busy = false; btn.disabled = false; btn.textContent = "Create my salon";
+  }
+});
+
+// ─── Log in ───
+$("form-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const errBox = $("err-login"); errBox.textContent = "";
+  const btn = $("btn-login");
+  busy = true; btn.disabled = true; btn.textContent = "Logging in…";
+  try {
+    const cred = await Store.signIn($("l-email").value.trim(), $("l-pass").value);
+    if (await Store.loadMySalon(cred.user.uid)) { location.href = "dashboard.html"; return; }
+    await Store.signOut();
+    errBox.textContent = "No salon is linked to this account.";
+  } catch (err) {
+    errBox.textContent = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(err.code)
+      ? "Email or password doesn't match. Try again."
+      : "Couldn't log in. Check your connection and try again.";
+  }
+  busy = false; btn.disabled = false; btn.textContent = "Log in";
+});
+
+// ─── Init: already signed in? go straight to the dashboard ───
+(async () => {
+  try { await Store.init(); }
+  catch { $("err-signup").textContent = "Couldn't connect. Check your internet and reload the page."; return; }
+  Store.onAuth(async user => {
+    if (!user || busy) return;
+    try { if (await Store.loadMySalon(user.uid)) location.replace("dashboard.html"); } catch {}
+  });
+})();
+</script>
+</body>
+</html>

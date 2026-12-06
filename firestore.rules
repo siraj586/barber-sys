@@ -2,56 +2,103 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The barber = any signed-in user (create the account manually in
-    // Firebase Console and disable public sign-up, see SETUP.md).
-    function isBarber() {
-      return request.auth != null;
+    // ─── helpers ───
+    function signedIn() { return request.auth != null; }
+
+    function salonPath(slug) {
+      return /databases/$(database)/documents/salons/$(slug);
+    }
+
+    // True when the signed-in user owns salon {slug}
+    function isOwner(slug) {
+      return signedIn() && get(salonPath(slug)).data.ownerUid == request.auth.uid;
     }
 
     function validDate(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function validTime(t) { return t is string && t.matches('^[0-9]{2}:[0-9]{2}$'); }
 
-    // ─── slots: one doc per booked time, id = "YYYY-MM-DD_HHMM" ───
-    // Customers read it to hide taken times, and create it to claim a time.
-    // "create" fails automatically if the doc already exists → no double booking.
-    match /slots/{slotId} {
-      allow read: if true;
-
-      allow create: if request.resource.data.keys().hasOnly(['date', 'time', 'resId'])
-                    && validDate(request.resource.data.date)
-                    && validTime(request.resource.data.time)
-                    && slotId == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
-                    || isBarber();
-
-      allow update, delete: if isBarber();
+    function validSalon(d) {
+      return d.keys().hasOnly(['ownerUid', 'name', 'type', 'currency', 'openTime', 'closeTime',
+                               'slotMinutes', 'closedDays', 'daysAhead', 'services', 'createdAt'])
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+          && d.type == 'barber'
+          && d.currency is string && d.currency.size() <= 4
+          && validTime(d.openTime) && validTime(d.closeTime)
+          && d.slotMinutes is int && d.slotMinutes >= 10 && d.slotMinutes <= 240
+          && d.daysAhead is int && d.daysAhead >= 1 && d.daysAhead <= 90
+          && d.closedDays is list && d.closedDays.size() <= 7
+          && d.services is list && d.services.size() >= 1 && d.services.size() <= 30;
     }
 
-    // ─── reservations: private to the barber ───
-    match /reservations/{resId} {
-      allow read, update, delete: if isBarber();
+    // ─── owners/{uid}: each owner sees only their own record ───
+    match /owners/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+                            && request.resource.data.keys().hasOnly(['ownerName', 'phone', 'email', 'slug', 'createdAt']);
+      allow delete: if false;
+    }
 
-      // Barber adds manual bookings freely.
-      allow create: if isBarber();
+    // ─── salons/{slug}: public settings, only the owner can change them ───
+    match /salons/{slug} {
+      allow read: if true;
 
-      // Customers may only create a clean "pending / online" booking,
-      // and only together with its slot (same batch).
-      allow create: if request.resource.data.keys().hasOnly(
-                         ['name', 'phone', 'notes', 'service', 'serviceName', 'price',
-                          'date', 'time', 'status', 'source', 'seen', 'createdAt'])
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() >= 2
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.phone is string
-                    && request.resource.data.phone.size() >= 6
-                    && request.resource.data.phone.size() <= 30
-                    && (!('notes' in request.resource.data)
-                        || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500))
-                    && validDate(request.resource.data.date)
-                    && validTime(request.resource.data.time)
-                    && request.resource.data.status == 'pending'
-                    && request.resource.data.source == 'online'
-                    && request.resource.data.seen == false
-                    && existsAfter(/databases/$(database)/documents/slots/$(request.resource.data.date + '_' + request.resource.data.time.replace(':', '')));
+      // The doc id is the public link, so it can only be created once.
+      allow create: if signedIn()
+                    && slug.matches('^[a-z0-9-]{3,40}$')
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && validSalon(request.resource.data);
+
+      allow update: if signedIn()
+                    && resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.ownerUid == resource.data.ownerUid
+                    && validSalon(request.resource.data);
+
+      allow delete: if false;
+
+      // ─── slots: one doc per booked time, id = "YYYY-MM-DD_HHMM" ───
+      // Customers read them to hide taken times and create one to claim a time.
+      // "create" fails if the doc already exists → no double booking.
+      match /slots/{slotId} {
+        allow read: if true;
+
+        allow create: if isOwner(slug)
+                      || (exists(salonPath(slug))
+                          && request.resource.data.keys().hasOnly(['date', 'time', 'resId'])
+                          && validDate(request.resource.data.date)
+                          && validTime(request.resource.data.time)
+                          && slotId == request.resource.data.date + '_' + request.resource.data.time.replace(':', ''));
+
+        allow update, delete: if isOwner(slug);
+      }
+
+      // ─── reservations: private to the salon owner ───
+      match /reservations/{resId} {
+        allow read, update, delete: if isOwner(slug);
+
+        // The owner adds manual bookings freely.
+        allow create: if isOwner(slug);
+
+        // Customers may only create a clean "pending / online" booking,
+        // and only together with its slot (same batch).
+        allow create: if exists(salonPath(slug))
+                      && request.resource.data.keys().hasOnly(
+                           ['name', 'phone', 'notes', 'service', 'serviceName', 'price',
+                            'date', 'time', 'status', 'source', 'seen', 'createdAt'])
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() >= 2
+                      && request.resource.data.name.size() <= 100
+                      && request.resource.data.phone is string
+                      && request.resource.data.phone.size() >= 6
+                      && request.resource.data.phone.size() <= 30
+                      && (!('notes' in request.resource.data)
+                          || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500))
+                      && validDate(request.resource.data.date)
+                      && validTime(request.resource.data.time)
+                      && request.resource.data.status == 'pending'
+                      && request.resource.data.source == 'online'
+                      && request.resource.data.seen == false
+                      && existsAfter(/databases/$(database)/documents/salons/$(slug)/slots/$(request.resource.data.date + '_' + request.resource.data.time.replace(':', '')));
+      }
     }
 
     // Everything else is locked.
