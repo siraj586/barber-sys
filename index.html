@@ -225,7 +225,7 @@ $("form-signup").addEventListener("submit", async e => {
     else if (err.code === "auth/email-already-in-use") setErr("email", "This email already has an account. Log in instead.");
     else if (err.code === "auth/weak-password") setErr("pass", "Use at least 6 characters");
     else if (err.code === "auth/invalid-email") setErr("email", "Please enter a valid email");
-    else $("err-signup").textContent = "Couldn't create your salon. Check your connection and try again.";
+    else { console.error("Sign-up failed:", err); $("err-signup").textContent = `Couldn't create your salon (${err.code || err.message}). Check your connection and try again.`; }
     busy = false; btn.disabled = false; btn.textContent = "Create my salon";
   }
 });
@@ -244,7 +244,7 @@ $("form-login").addEventListener("submit", async e => {
   } catch (err) {
     errBox.textContent = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(err.code)
       ? "Email or password doesn't match. Try again."
-      : "Couldn't log in. Check your connection and try again.";
+      : (console.error("Log-in failed:", err), `Couldn't log in (${err.code || err.message}). Check your connection and try again.`);
   }
   busy = false; btn.disabled = false; btn.textContent = "Log in";
 });
@@ -252,7 +252,7 @@ $("form-login").addEventListener("submit", async e => {
 // ─── Init: already signed in? go straight to the dashboard ───
 (async () => {
   try { await Store.init(); }
-  catch { $("err-signup").textContent = "Couldn't connect. Check your internet and reload the page."; return; }
+  catch (err) { console.error("Init failed:", err); $("err-signup").textContent = `Couldn't connect (${err.message}). Check your internet and reload the page.`; return; }
   Store.onAuth(async user => {
     if (!user || busy) return;
     try { if (await Store.loadMySalon(user.uid)) location.replace("dashboard.html"); } catch {}
