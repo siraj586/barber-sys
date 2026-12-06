@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The barber = any signed-in user (create the account manually in
+    // Firebase Console and disable public sign-up, see SETUP.md).
+    function isBarber() {
+      return request.auth != null;
+    }
+
+    function validDate(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function validTime(t) { return t is string && t.matches('^[0-9]{2}:[0-9]{2}$'); }
+
+    // ─── slots: one doc per booked time, id = "YYYY-MM-DD_HHMM" ───
+    // Customers read it to hide taken times, and create it to claim a time.
+    // "create" fails automatically if the doc already exists → no double booking.
+    match /slots/{slotId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(['date', 'time', 'resId'])
+                    && validDate(request.resource.data.date)
+                    && validTime(request.resource.data.time)
+                    && slotId == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
+                    || isBarber();
+
+      allow update, delete: if isBarber();
+    }
+
+    // ─── reservations: private to the barber ───
+    match /reservations/{resId} {
+      allow read, update, delete: if isBarber();
+
+      // Barber adds manual bookings freely.
+      allow create: if isBarber();
+
+      // Customers may only create a clean "pending / online" booking,
+      // and only together with its slot (same batch).
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['name', 'phone', 'notes', 'service', 'serviceName', 'price',
+                          'date', 'time', 'status', 'source', 'seen', 'createdAt'])
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() >= 2
+                    && request.resource.data.name.size() <= 100
+                    && request.resource.data.phone is string
+                    && request.resource.data.phone.size() >= 6
+                    && request.resource.data.phone.size() <= 30
+                    && (!('notes' in request.resource.data)
+                        || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500))
+                    && validDate(request.resource.data.date)
+                    && validTime(request.resource.data.time)
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.source == 'online'
+                    && request.resource.data.seen == false
+                    && existsAfter(/databases/$(database)/documents/slots/$(request.resource.data.date + '_' + request.resource.data.time.replace(':', '')));
+    }
+
+    // Everything else is locked.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

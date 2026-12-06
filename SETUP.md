@@ -21,6 +21,7 @@
 3. بتاب **Rules** الصق محتوى `firestore.rules` واعمل **Publish**.
 4. **Build → Authentication → Get started → Email/Password → Enable**.
    بعدين **Users → Add user**: هيدا الإيميل وكلمة السر يلي الحلاق بيفوت فيهن عالداشبورد.
+   مهم: من **Settings → User actions** طفّي **Enable create (sign-up)** حتى ما حدا يعمل حساب جديد ويفوت عالداشبورد.
 5. **Project settings (⚙️) → Your apps → Web (</>)** → سجّل app → انسخ الـ `firebaseConfig`.
 6. الصقه بـ `config.js` مكان `firebase: null`:
    ```js
