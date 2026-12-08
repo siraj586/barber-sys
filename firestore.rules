@@ -26,17 +26,15 @@ service cloud.firestore {
       return signedIn() && get(salonPath(slug)).data.ownerUid == request.auth.uid;
     }
 
-    // Free trial (14 days from createdAt) OR a paid period set by the admin.
-    // Keep 1209600000 (= 14 days in ms) equal to trialDays in config.js.
+    // No free trial: a salon is active only while the admin-set paid period runs.
     function isActive(slug) {
-      return get(salonPath(slug)).data.createdAt + 1209600000 > request.time.toMillis()
-          || (exists(planPath(slug)) && get(planPath(slug)).data.until > request.time.toMillis());
+      return exists(planPath(slug)) && get(planPath(slug)).data.until > request.time.toMillis();
     }
 
     function validDate(d) { return d is string && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function validTime(t) { return t is string && t.matches('^[0-9]{2}:[0-9]{2}$'); }
 
-    // createdAt starts the free trial, so it must be (almost) the real time.
+    // createdAt is the signup time, so it must be (almost) the real time.
     function freshTimestamp(ms) {
       return ms is int
           && ms > request.time.toMillis() - 86400000
@@ -83,7 +81,7 @@ service cloud.firestore {
                     && validSalon(request.resource.data)
                     && freshTimestamp(request.resource.data.createdAt);
 
-      // createdAt can never change (it would restart the trial).
+      // createdAt can never change.
       allow update: if signedIn()
                     && resource.data.ownerUid == request.auth.uid
                     && request.resource.data.ownerUid == resource.data.ownerUid

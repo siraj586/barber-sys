@@ -7,8 +7,9 @@ window.APP_CONFIG = {
   appName: "BarberBook",
 
   // ── Subscription ──
-  // Keep trialDays equal to the 14-day value in firestore.rules (isActive).
-  trialDays: 14,
+  // 0 = no free trial: the system opens only after the admin activates a paid plan.
+  // (firestore.rules isActive() only checks plans/{slug}.until.)
+  trialDays: 0,
   price: "$10 / month",
   payInstructions: "Pay with Whish Money, OMT or cash, then message us on WhatsApp and we'll activate your account within a few hours.",
   whatsapp: "96171590629",               // international format, digits only

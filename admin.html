@@ -88,7 +88,7 @@
   <div class="stats">
     <div class="stat"><b id="n-all">0</b><span>Salons</span></div>
     <div class="stat paid"><b id="n-paid">0</b><span>Paying</span></div>
-    <div class="stat trial"><b id="n-trial">0</b><span>On trial</span></div>
+    <div class="stat trial" hidden><b id="n-trial">0</b><span>On trial</span></div>
     <div class="stat exp"><b id="n-exp">0</b><span>Expired</span></div>
   </div>
   <input id="search" type="search" placeholder="Search by salon, owner, phone or email…" aria-label="Search salons" autocomplete="off" />
@@ -115,8 +115,9 @@ const fmt = ms => new Date(ms).toLocaleDateString("en-US", { month: "short", day
 function statusOf(r) {
   const a = r.access;
   if (a.paid) return { key: "paid", label: `Paid · ${a.daysLeft}d left`, until: a.paidUntil };
-  if (a.active) return { key: "trial", label: `Trial · ${a.daysLeft}d left`, until: a.trialEnd };
-  return { key: "exp", label: "Expired", until: a.until };
+  return a.paidUntil
+    ? { key: "exp", label: "Expired", until: a.paidUntil }
+    : { key: "exp", label: "Awaiting payment", until: a.paidUntil };
 }
 
 function render() {
@@ -143,7 +144,7 @@ function render() {
         <span>${esc(o.ownerName || "—")}</span>
         ${phone ? `<a href="https://wa.me/${phone}" target="_blank" rel="noopener">${esc(o.phone)}</a>` : ""}
         ${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ""}
-        <span>${st.key === "paid" ? "paid until" : st.key === "trial" ? "trial ends" : "ended"} ${fmt(st.until)}</span>
+        <span>${st.key === "paid" ? "paid until " + fmt(st.until) : st.until ? "ended " + fmt(st.until) : "not activated yet"}</span>
       </div>
       <div class="actions">
         <button class="btn btn-gold btn-sm" data-act="add" data-days="30">+1 month</button>
@@ -174,7 +175,7 @@ $("list").addEventListener("click", async e => {
     until = Math.max(now, r.access.paidUntil) + Number(b.dataset.days) * DAY;   // extend from today or from the current end
     ok = `${r.name}: active until ${fmt(until)}`;
   } else {
-    if (!confirm(`Stop the paid plan for ${r.name}? They keep any remaining free trial.`)) return;
+    if (!confirm(`Stop the paid plan for ${r.name}?`)) return;
     until = now - 1000; ok = `${r.name}: paid plan stopped`;
   }
   b.disabled = true;

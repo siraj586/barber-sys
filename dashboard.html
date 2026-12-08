@@ -372,12 +372,12 @@
   </div>
 </header>
 
-<!-- PAYWALL (shown when the trial/subscription is over) -->
+<!-- PAYWALL (shown until the subscription is active) -->
 <section class="paywall" id="paywall" hidden>
   <div class="paywall-card">
     <div class="pw-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
-    <h1>Your free trial has ended</h1>
-    <p class="pw-sub">Subscribe to keep receiving bookings. Your appointments and settings are safe and will be there when you come back.</p>
+    <h1 id="pw-title">Activate your account</h1>
+    <p class="pw-sub" id="pw-sub">Your salon is created. Subscribe to open your booking system and start receiving bookings.</p>
     <div class="pw-price" id="pw-price"></div>
     <p class="pw-how" id="pw-how"></p>
     <a class="btn-save pw-btn" id="pw-wa" target="_blank" rel="noopener">Message us on WhatsApp</a>
@@ -1105,6 +1105,11 @@ function showPaywall() {
   document.title = "Subscribe — BarberBook";
   $("shop-name").textContent = CFG.name.toUpperCase();
   $("app").hidden = true; $("header-actions").hidden = true;
+  const renewing = (Store.access().paidUntil || 0) > 0;
+  $("pw-title").textContent = renewing ? "Your subscription has ended" : "Activate your account";
+  $("pw-sub").textContent = renewing
+    ? "Renew to keep receiving bookings. Your appointments and settings are safe and will be there when you come back."
+    : "Your salon is created. Subscribe to open your booking system and start receiving bookings.";
   $("pw-price").textContent = A.price;
   $("pw-how").textContent = A.payInstructions;
   $("pw-wa").href = whatsappLink(subscribeMessage());
@@ -1115,8 +1120,7 @@ function showTrialBanner(acc) {
   const el = $("trial-banner");
   const d = acc.daysLeft, days = `${d} day${d === 1 ? "" : "s"}`;
   let text = null, warn = false;
-  if (!acc.paid) { text = `Free trial: <b>${days}</b> left`; warn = d <= 3; }
-  else if (d <= 5) { text = `Your subscription ends in <b>${days}</b>`; warn = true; }
+  if (d <= 5) { text = `Your subscription ends in <b>${days}</b>`; warn = true; }
   if (!text) { el.hidden = true; return; }
   $("trial-text").innerHTML = text;
   $("trial-link").textContent = acc.paid ? "Renew" : "Subscribe";
