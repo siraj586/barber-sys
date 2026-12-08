@@ -60,6 +60,14 @@
   }
   .btn-primary:disabled { opacity: .5; cursor: wait; }
   .form-error { color: var(--red); font-size: 13px; text-align: center; min-height: 1em; margin-top: 10px; }
+  .forgot { background: none; border: none; color: var(--text2); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; justify-self: center; padding: 0; }
+  .forgot:hover { color: var(--gold); }
+  .form-ok { color: #4caf7d; font-size: 13px; text-align: center; min-height: 1em; }
+  .price-box { margin-top: 28px; padding: 16px 18px; border: 1px solid rgba(201,168,76,.35); background: var(--gold-bg); border-radius: var(--radius); max-width: 480px; }
+  .price-box .amt { font-size: 28px; font-weight: 600; color: var(--gold); }
+  .price-box p { margin: 6px 0 0; font-size: 13.5px; color: var(--text2); line-height: 1.5; max-width: none; }
+  .site-foot { text-align: center; padding: 0 20px 40px; font-size: 13px; color: var(--text3); }
+  .site-foot a { color: var(--text2); margin: 0 8px; }
   .fine { margin-top: 12px; font-size: 12px; color: var(--text3); text-align: center; }
   .btn-google {
     width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -97,6 +105,11 @@
       <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Know your earnings</b>Totals for today, this week and this month.</div></li>
       <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Your services, your prices</b>Set your hours, services and prices in one screen.</div></li>
     </ul>
+    <div class="price-box">
+      <div><span class="amt" id="hero-price">$10 / month</span></div>
+      <p>No free trial. Create your account, pay, and your booking system opens as soon as your payment is confirmed. Cancel any time by not renewing.</p>
+      <p>Questions? <a id="hero-wa" target="_blank" rel="noopener" style="color:var(--gold)">Message us on WhatsApp</a></p>
+    </div>
   </section>
 
   <section class="card" aria-label="Sign up or log in">
@@ -173,10 +186,16 @@
       </div>
       <button class="btn-primary" id="btn-login" type="submit">Log in</button>
       <div class="form-error" id="err-login" role="alert"></div>
+      <button class="forgot" id="btn-forgot" type="button">Forgot your password?</button>
+      <div class="form-ok" id="ok-login" role="status"></div>
     </form>
-    <p class="fine">Free while we're in beta.</p>
+    <p class="fine">Your system opens after your first payment.</p>
   </section>
 </div>
+
+<footer class="site-foot">
+  <a href="legal.html#terms">Terms</a>·<a href="legal.html#privacy">Privacy</a>·<a href="legal.html#refunds">Refunds</a>
+</footer>
 
 <script src="config.js"></script>
 <script src="store.js"></script>
@@ -272,6 +291,28 @@ $("form-login").addEventListener("submit", async e => {
   }
   busy = false; btn.disabled = false; btn.textContent = "Log in";
 });
+
+// ─── Forgot password ───
+$("btn-forgot").addEventListener("click", async () => {
+  const email = $("l-email").value.trim();
+  const err = $("err-login"), ok = $("ok-login");
+  err.textContent = ""; ok.textContent = "";
+  if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = "Type your email above first, then tap this again."; $("l-email").focus(); return; }
+  try {
+    await Store.resetPassword(email);
+    ok.textContent = "If that email has an account, a reset link is on its way. Check your spam folder too.";
+  } catch (e) {
+    console.error("Password reset failed:", e);
+    err.textContent = e.code === "auth/invalid-email" ? "That email doesn't look right." : `Couldn't send the email (${e.code || e.message}). Try again.`;
+  }
+});
+
+// ─── Price + contact from config ───
+(function () {
+  const A = window.APP_CONFIG;
+  $("hero-price").textContent = A.price;
+  $("hero-wa").href = `https://wa.me/${A.whatsapp}?text=${encodeURIComponent("Hi, I have a question about " + A.appName)}`;
+})();
 
 // ─── Google sign-in ───
 let googleUser = null;   // set when a signed-in user still has to create their salon

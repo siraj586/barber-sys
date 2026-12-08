@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Terms, Privacy &amp; Refunds — BarberBook</title>
+<style>
+  :root { --bg:#0d0d0d; --bg2:#141414; --text:#f2f2f2; --text2:#a8a8a8; --gold:#c9a84c; --border:#262626; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height:1.65; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  a { color: var(--gold); }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 40px 0 8px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--gold); }
+  p, li { color: var(--text2); font-size: 15px; }
+  .back { display:inline-block; margin-bottom: 20px; font-size: 14px; }
+  .updated { font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← Back</a>
+  <h1>Terms, Privacy &amp; Refunds</h1>
+  <p class="updated">Last updated: December 2026</p>
+
+  <h2 id="terms">Terms of service</h2>
+  <p><b data-app>BarberBook</b> is an online booking system for barber shops. A shop owner creates an account and gets a booking page for their customers and a dashboard to manage appointments.</p>
+  <ul>
+    <li>The service is a paid monthly subscription (<span data-price></span>). There is no free trial. Your system opens once your payment is confirmed.</li>
+    <li>You are responsible for the accuracy of your services, prices and opening hours, and for honouring the bookings your customers make.</li>
+    <li>Each paid period runs for the time added to your account (for example 30 days). When it ends, your dashboard and booking page are paused until you renew. Your data is kept.</li>
+    <li>Do not use the service for anything unlawful or to send spam. We may suspend accounts that do.</li>
+    <li>We work to keep the service running, but we do not promise it will be uninterrupted or error-free.</li>
+  </ul>
+
+  <h2 id="privacy">Privacy</h2>
+  <p>We keep only what is needed to run the service:</p>
+  <ul>
+    <li><b>Shop owners:</b> name, phone number, email, salon name and settings.</li>
+    <li><b>Customers who book:</b> the name, phone number, optional note and chosen time they enter. This is visible only to the shop they booked with.</li>
+  </ul>
+  <p>Data is stored with Google Firebase. Each shop can only read its own bookings. We do not sell your data or share it for advertising. Payments are handled by the payment provider, and we do not see or store card details.</p>
+  <p>To have your data corrected or deleted, contact us (see below).</p>
+
+  <h2 id="refunds">Refunds</h2>
+  <p>If something is wrong with the service or a payment was charged by mistake, contact us within 7 days of the payment and we will review it and refund where appropriate. Subscriptions do not renew automatically: you pay for each period yourself.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Message us on <a id="wa" target="_blank" rel="noopener">WhatsApp</a> or email <a id="mail"></a>.</p>
+</main>
+<script src="config.js"></script>
+<script>
+  const A = window.APP_CONFIG;
+  document.querySelectorAll("[data-app]").forEach(e => e.textContent = A.appName);
+  document.querySelectorAll("[data-price]").forEach(e => e.textContent = A.price);
+  document.getElementById("wa").href = "https://wa.me/" + A.whatsapp;
+  const m = document.getElementById("mail"); m.textContent = A.adminEmail; m.href = "mailto:" + A.adminEmail;
+</script>
+</body>
+</html>

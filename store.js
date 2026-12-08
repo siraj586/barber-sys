@@ -131,6 +131,7 @@
     onAuth(cb) { auth.onAuthStateChanged(cb); },
     signIn(email, pw) { return auth.signInWithEmailAndPassword(email, pw); },
     signOut() { return auth.signOut(); },
+    resetPassword(email) { return auth.sendPasswordResetEmail(email); },
     async signInWithGoogle() {
       const cred = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
       return cred.user;
