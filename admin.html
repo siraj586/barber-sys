@@ -190,7 +190,9 @@ $("btn-google").addEventListener("click", async () => {
   catch (err) {
     if (!["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(err.code)) {
       console.error(err);
-      $("gate-err").textContent = err.code === "auth/unauthorized-domain"
+      $("gate-err").textContent = err.code === "auth/operation-not-supported-in-this-environment"
+        ? "Open this page in Chrome or Safari from https://barber-sys0.netlify.app/admin.html (not as a file, not inside an app)."
+        : err.code === "auth/unauthorized-domain"
         ? "This website isn't in Firebase → Authentication → Settings → Authorized domains."
         : `Couldn't sign in (${err.code || err.message}).`;
     }
